@@ -58,8 +58,8 @@ def serve_react(path):
 # CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
 #                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
 
-# CORS(app, origins=[os.environ.get("FRONTEND_URL", "http://localhost:5173")])
-CORS(app, origins="*", supports_credentials=True)
+CORS(app, origins=[os.environ.get("FRONTEND_URL", "http://localhost:5173")])
+# CORS(app, origins="*", supports_credentials=True)
 
 # Add a debug route to check if server is running
 @app.route('/', methods=['GET'])

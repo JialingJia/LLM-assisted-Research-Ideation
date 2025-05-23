@@ -1,0 +1,1107 @@
+import os
+from typing import Literal, Optional, Dict, Tuple, List
+import re
+from langchain_core.documents import Document
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+# Import necessary functions from the cleaned RAG module
+from utils.rag_basic import (
+    load_vector_store,
+    retrieve_and_prepare_citations_with_ids,
+    process_citation_with_ids,
+    process_without_citations,
+    perform_web_search
+)
+
+# Import research prompts
+from utils.updatedPrompts import (
+    get_literature_exploration_prompt,
+    get_research_goals_prompt, 
+    get_study_plan_prompt
+)
+
+# Define prompt types
+PromptType = Literal["literature_exploration", "research_goals", "study_plan"]
+
+class ImprovedResearchRAGSystem:
+    """
+    A class to manage Research RAG operations using a single retrieval operation
+    for all research components. Updated to use citation_id based citations.
+    """
+    
+    def __init__(
+        self,
+        vector_store_dir: str = "vector_store",
+        embedding_model: str = "text-embedding-3-large"
+    ):
+        """
+        Initialize the ImprovedResearchRAGSystem using a pre-built vector store.
+        
+        Args:
+            vector_store_dir: Directory containing the persisted vector store
+            embedding_model: Model name for embeddings
+        """
+        # Load the pre-built vector store
+        self.vector_store = load_vector_store(
+            vector_store_dir=vector_store_dir,
+            embedding_model=embedding_model
+        )
+        
+        if self.vector_store is None:
+            raise ValueError(f"Could not load vector store from {vector_store_dir}")
+        
+        # Initialize LLM instances cache
+        self._llm_cache: Dict[str, ChatOpenAI] = {}
+    
+    def _get_llm(self, model_name: str, temperature: float) -> ChatOpenAI:
+        """
+        Get or create an LLM instance with the specified parameters.
+        
+        Args:
+            model_name: Name of the language model to use
+            temperature: Temperature for generation
+            
+        Returns:
+            ChatOpenAI: An LLM instance
+        """
+        # Create a key for the cache based on the parameters
+        cache_key = f"{model_name}_{temperature}"
+        
+        # If we don't have this LLM configuration cached, create and cache it
+        if cache_key not in self._llm_cache:
+            print(f"🔄 Creating new LLM instance with model={model_name}, temp={temperature}")
+            self._llm_cache[cache_key] = ChatOpenAI(
+                model_name=model_name,
+                temperature=temperature
+            )
+        else:
+            print(f"✓ Using cached LLM instance: {cache_key}")
+            
+        return self._llm_cache[cache_key]
+    
+    def _rewrite_query(self, query: str, model_name: str, temperature: float, user_instruction: Optional[str]) -> str:
+        """
+        Rewrite the query to improve retrieval quality.
+        
+        Args:
+            query: Original query
+            model_name: Name of the language model to use
+            temperature: Temperature for generation
+            user_instruction: Optional user-provided instruction to refine the query
+            
+        Returns:
+            str: Rewritten query
+        """
+        llm = self._get_llm(model_name, temperature)
+        
+        # Rewrite prompt
+        rewrite_prompt = ChatPromptTemplate.from_template(
+            "Provide a better search query to retrieve relevant academic information based on user instruction.\n"
+            "User Instruction: {user_instruction_section}"
+            "Question: {query} "
+            "Better search query:"
+        )
+        
+        # user_instruction_section = ""
+        # if user_instruction and user_instruction.strip():
+        #     user_instruction_section = (
+        #     f"Additional User Guidance: {user_instruction}\n"
+        #         "Incorporate the following guidance into the refined search query:\n"
+        # )
+        
+        rewriter = rewrite_prompt | llm | StrOutputParser()
+        rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction})
+        
+        print(f"✏️ Rewritten query: '{rewritten_query}'")
+        return rewritten_query
+    
+    def _generate_targeted_search_query(
+        self,
+        query: str,
+        evaluation_criteria: List[Dict],
+        model_name: str = "gpt-4o-mini",
+        temperature: float = 0.7
+    ) -> str:
+        """
+        Generate a single targeted search query based on evaluation criteria improvements.
+        Reuses existing LLM infrastructure with a simplified approach.
+        
+        Args:
+            query: Original research query
+            evaluation_criteria: List of evaluation criteria with improvements
+            model_name: Model name to use
+            temperature: Temperature for generation
+            
+        Returns:
+            str: A single targeted search query
+        """
+        llm = self._get_llm(model_name, temperature)
+        improvements_text = self._format_evaluation_criteria(evaluation_criteria)
+        
+        print(f"🎯 Generating targeted search query based on improvements...")
+        
+        search_expansion_prompt = ChatPromptTemplate.from_template(
+            """You are helping to find academic papers that would improve a research proposal.
+
+            Original Research Topic: {query}
+
+            Identified Areas for Improvement:
+            {improvements_text}
+
+            Generate ONE specific search query to find academic papers that would help address these improvements. 
+            The query should be optimized for academic paper databases and focus on the most important improvements mentioned above.
+
+            Guidelines:
+            - Include the main research domain from the original topic
+            - Incorporate key improvement areas (methodology, recent developments, etc.)
+            - Use academic search terms and keywords
+            - Keep it concise but comprehensive
+            - Focus on finding papers that would fill the identified gaps
+
+            Generate only the search query (no explanation needed):"""
+        )
+        
+        chain = search_expansion_prompt | llm | StrOutputParser()
+        
+        # Generate the targeted query
+        try:
+            targeted_query = chain.invoke({
+                "query": query,
+                "improvements_text": improvements_text
+            })
+            
+            # Clean up the response
+            targeted_query = targeted_query.strip().strip('"').strip("'")
+            
+            print(f"✅ Generated targeted search query: '{targeted_query}'")
+            
+            return targeted_query
+            
+        except Exception as e:
+            print(f"❌ Error generating targeted query: {e}")
+            # Fallback to original query
+            return query
+    
+    def _format_evaluation_criteria(self, evaluation_criteria: Optional[List[Dict]]) -> str:
+        """
+        Format evaluation criteria into a string suitable for prompts.
+        
+        Args:
+            evaluation_criteria: List of evaluation criteria dictionaries
+                
+        Returns:
+            str: Formatted criteria string for prompts
+        """
+        if not evaluation_criteria:
+            return "No evaluation criteria provided."
+        
+        criteria_text = "SELECTED IMPROVEMENTS TO INCORPORATE:\n"
+        for criterion in evaluation_criteria:
+            criteria_name = criterion.get('name', 'Unnamed criterion')
+                
+             # Only add criterion name if it has improvements
+            if 'improvements' in criterion and criterion.get('improvements'):
+                criteria_text += f"- {criteria_name}:\n"
+                    
+                # Add selected improvements
+                for improvement in criterion.get('improvements'):
+                    criteria_text += f"  * {improvement}\n"
+                    
+                criteria_text += "\n"  # Add extra line between criteria
+            
+            # If no improvements were found in any criteria
+            if criteria_text == "SELECTED IMPROVEMENTS TO INCORPORATE:\n":
+                criteria_text += "  No specific improvements selected. Provide a general refinement of the research proposal.\n"
+        
+        return criteria_text
+    
+    def _generate_with_context(
+        self, 
+        prompt_template: str,
+        query: str, 
+        context: str,
+        required_citations: str,
+        user_instruction: Optional[str] = None,
+        literature: Optional[str] = None,
+        research_questions: Optional[str] = None,
+        word_limit: Optional[int] = None,
+        model_name: str = "gpt-3.5-turbo",
+        temperature: float = 0.0,
+        web_results: Optional[str] = None,
+        evaluation_criteria: Optional[List[Dict]] = None,
+        previous_content: Optional[str] = None
+    ) -> str:
+        """
+        Generate content using the provided context and template.
+        
+        Args:
+            prompt_template: Template string for the prompt
+            query: Research area or topic
+            context: Retrieved context with citations
+            required_citations: Formatted string of required citation IDs
+            literature: Literature synthesis (optional)
+            research_questions: Research questions (optional)
+            word_limit: Soft limit by including a word count instruction (optional)
+            model_name: Name of the language model to use
+            temperature: Temperature for generation
+            web_results: Results from web search (optional)
+            evaluation_criteria: Formatted evaluation criteria (optional)
+            previous_content: Previous version of content (optional)
+            
+        Returns:
+            str: Generated content
+        """
+        llm = self._get_llm(model_name, temperature)
+        
+        # Add word limit if specified
+        word_limit_text = ""
+        if word_limit is not None:
+            word_limit_text = f"\n\nIMPORTANT: Limit your response to approximately {word_limit} words."
+        
+        # Create prompt value based on available inputs
+        prompt_inputs = {
+            "context": context,
+            "question": query,
+            "required_citations": required_citations,
+            "user_instruction": user_instruction,
+            "evaluation_criteria": evaluation_criteria if evaluation_criteria is not None else "",
+            "previous_content": previous_content if previous_content is not None else ""
+        }
+        
+        # Emphasize required citations by adding a prefix to the context
+        highlighted_citations = "REQUIRED CITATIONS: " + required_citations + "\n\n"
+        # Modify the context to highlight required citations
+        prompt_inputs["context"] = highlighted_citations + context
+        
+        if literature is not None:
+            prompt_inputs["literature"] = literature
+            
+        if research_questions is not None:
+            prompt_inputs["research_questions"] = research_questions
+            
+        if web_results is not None:
+            prompt_inputs["web_results"] = web_results
+            
+        if evaluation_criteria is not None:
+            prompt_inputs["evaluation_criteria"] = evaluation_criteria
+            
+        if previous_content is not None:
+            prompt_inputs["previous_content"] = previous_content
+        
+        # Add word limit to the template if specified
+        if word_limit is not None:
+            prompt_template += word_limit_text
+        
+        # Create prompt from template
+        prompt = ChatPromptTemplate.from_template(prompt_template)
+        prompt_value = prompt.invoke(prompt_inputs)
+        
+        # # Log the full prompt - THE ONLY CHANGE YOU NEED
+        # print("\n\n============= FULL PROMPT CONTEXT =============")
+        # print(prompt_value.to_string())
+        # print("===============================================\n\n")
+        
+        # Generate response
+        response = llm.invoke(prompt_value)
+        return response.content
+    
+    def _check_citations(
+        self,
+        answer: str, 
+        required_base_citations: List[str],
+        relevant_chunks: List[Document],
+        base_citation_ids: Dict[str, str],
+        model_name: str, 
+        temperature: float,
+        word_limit: Optional[int] = None
+    ) -> Tuple[str, Dict[str, str]]:
+        """
+        Check if all required base citations are included and fix if needed.
+        Works with base citation IDs that are already normalized.
+        
+        Args:
+            answer: Generated answer
+            required_base_citations: List of base citation IDs that must be included
+            relevant_chunks: List of relevant document chunks
+            base_citation_ids: Dictionary mapping base citation IDs to references
+            model_name: Name of the language model to use
+            temperature: Temperature for generation
+            word_limit: Optional word limit for the output
+            
+        Returns:
+            Tuple[str, Dict[str, str]]: Revised answer and base citation IDs dictionary
+        """
+        # Extract used citations
+        included_citations = set(re.findall(r'\[CITATION: ([^\]]+)\]', answer))
+        
+        # Find missing citations
+        missing_citations = set(required_base_citations) - included_citations
+        
+        # If no citations are missing, return the answer as is
+        if not missing_citations:
+            print("✅ All required base citations included in the answer")
+            return answer, base_citation_ids
+        
+        print(f"⚠️ Missing base citations detected: {missing_citations}")
+        
+        # Get the LLM
+        llm = self._get_llm(model_name, temperature)
+        
+        # Create fix prompt with explicit instructions
+        fix_prompt = ChatPromptTemplate.from_template(
+            f"""Your previous answer is missing citations from some important sources.
+            
+            Previous answer:
+            {{answer}}
+            
+            Missing citations: {{missing_citations}}
+            
+            Context with these sources:
+            {{missing_context}}
+            
+            Please revise your answer to include information from ALL the missing sources with proper citations.
+            Integrate this information naturally into your existing answer. Maintain the overall coherence and flow. 
+            Please deliver the response in plain text without any Markdown or formatting. Provide the output as raw text.
+            
+            IMPORTANT:
+            1. Do not simply append information at the end - weave it throughout your answer where relevant.
+            2. You MUST use EXACTLY this citation format: [CITATION: base_citation_id] - for example [CITATION: Smith2020TheoryArti]
+            3. Use a separate citation bracket for each source - DO NOT combine multiple citations in one bracket.
+                Correct: [CITATION: Smith2020TheoryArti] and [CITATION: Jones2021Analysis]
+                Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
+            4. DO NOT use numeric citations like [1], [2], etc. 
+            5. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").
+            6. DO NOT use citations from the retreival context that are not in the missing citations.
+            7. DO NOT use markdown.
+            8. You may incorporate information from web results if provided, but DO NOT cite web sources.
+            {"9. Ensure the output does not exceed the " + str(word_limit) + " words." if word_limit else ""}
+            
+            Revised answer:
+            """
+        )
+        
+        # Extract missing context - using base_citation_id which is already in the metadata
+        missing_context = ""
+        for chunk in relevant_chunks:
+            base_citation_id = chunk.metadata.get('base_citation_id', '')
+            if base_citation_id in missing_citations:
+                missing_context += f"{chunk.page_content}\n[CITATION: {base_citation_id}]\n"
+        
+        # Format missing citations for prompt
+        formatted_missing = ", ".join([f"[CITATION: {cid}]" for cid in missing_citations])
+        
+        # Generate improved answer
+        prompt_value = fix_prompt.invoke({
+            "answer": answer,
+            "missing_citations": formatted_missing,
+            "missing_context": missing_context
+        })
+        
+        response = llm.invoke(prompt_value)
+        revised_answer = response.content
+        
+        # Check if any numeric citations exist
+        if re.search(r'\[\d+\]', revised_answer):
+            print("⚠️ Numeric citations detected. Converting to citation_id format...")
+            # Replace any remaining numeric citations with a warning
+            revised_answer = re.sub(r'\[(\d+)\]', r'[CITATION NEEDED]', revised_answer)
+        
+        # Verify again
+        included_citations = set(re.findall(r'\[CITATION: ([^\]]+)\]', revised_answer))
+        still_missing = set(required_base_citations) - included_citations
+        
+        if still_missing:
+            print(f"⚠️ Still missing base citations after revision: {still_missing}")
+        else:
+            print("✅ All base citations now included after revision")
+            
+        return revised_answer, base_citation_ids
+
+    def generate_improved_research_idea(
+        self,
+        query: str,
+        evaluation_criteria: List[Dict],
+        current_research_idea: str = "",
+        model_name: str = "gpt-3.5-turbo",
+        temperature: float = 0.7
+    ) -> str:
+        """
+        Generate an improved research idea based on evaluation feedback.
+        
+        Args:
+            query: Original research query
+            evaluation_criteria: List of evaluation criteria with scores and justifications
+            current_research_idea: The current research idea to improve upon
+            model_name: Name of the language model to use
+            temperature: Temperature parameter for generation
+            
+        Returns:
+            str: Improved research idea
+        """
+        llm = self._get_llm(model_name, temperature)
+        
+        # Format the evaluation criteria
+        criteria_text = self._format_evaluation_criteria(evaluation_criteria)
+        
+        # Create the prompt
+        prompt = ChatPromptTemplate.from_template(
+            """You are an expert research ideation assistant. Your goal is to improve an existing research idea based on evaluation feedback.
+            
+            Original research area: {query}
+            
+            Current research idea: {current_research_idea}
+            
+            {criteria_text}
+            
+            Based on this feedback, generate a new, precise, and one-line research idea. 
+            The new idea should be innovative and address the evaluation criteria.
+            
+            IMPORTANT: 
+            1. The idea should be like single research title without any punctuation.
+            2. Do not include any citations or references.
+            
+            New research idea:"""
+        )
+        
+        # Generate improved idea
+        chain = prompt | llm | StrOutputParser()
+        new_idea = chain.invoke({
+            "query": query, 
+            "current_research_idea": current_research_idea,
+            "criteria_text": criteria_text
+        })
+        
+        return new_idea.strip()
+    
+    
+    def run_research_pipeline(
+        self,
+        query: str,
+        model_name: str = "gpt-3.5-turbo",
+        temperature: float = 0.0,
+        top_k: int = 10,
+        word_limit: Optional[Dict[str, int]] = None,
+        use_web_search: bool = False,
+        specific_file_ids: Optional[str] = None,
+        specific_file_metadata: Optional[Dict[str, str]] = None,
+        evaluation_criteria: Optional[List[Dict]] = None,  # New parameter
+        current_research: Optional[Dict[str, str]] = None,  # New parameter
+        generate_new_idea: bool = False  # New parameter
+    ) -> Dict[str, str]:
+        """
+        Run the complete research pipeline with a single retrieval operation.
+        Uses base citation IDs from the beginning.
+        
+        Args:
+            query: Research area or topic to investigate
+            model_name: Model name to use
+            temperature: Generation temperature
+            top_k: Number of chunks to retrieve
+            word_limit: Dictionary mapping prompt types to word limits (optional)
+            use_web_search: Whether to use web search
+            specific_file_id: Identifier of a specific file to include
+            specific_file_metadata: Dictionary of metadata key-value pairs to filter
+            
+        Returns:
+            Dict[str, str]: Dictionary mapping prompt types to research outputs
+        """
+        # Initialize result dictionary
+        results = {}
+        
+        # Initialize word limits dictionary if not provided
+        if word_limit is None:
+            word_limit = {}
+            
+        # Generate improved research idea if requested
+        if generate_new_idea and evaluation_criteria:
+            print(f"🔄 Generating improved research idea based on evaluation...")
+            
+            current_idea = ""
+            if current_research and "research_idea" in current_research:
+                current_idea = current_research["research_idea"]
+            
+            improved_idea = self.generate_improved_research_idea(
+                query=query,
+                evaluation_criteria=evaluation_criteria,
+                current_research_idea=current_idea,
+                model_name=model_name,
+                temperature=temperature + 0.2  # Slightly higher temperature for creativity
+            )
+            
+            # Update the query with the improved idea
+            query = improved_idea
+            print(f"✅ Generated improved research idea: '{improved_idea}'")
+            
+            # Store the new idea in results
+            results["new_research_idea"] = improved_idea
+
+        # Prepare evaluation criteria text for prompts if provided
+        evaluation_criteria_text = ""
+        if evaluation_criteria:
+            evaluation_criteria_text = self._format_evaluation_criteria(evaluation_criteria)
+            # print(f"📖 Evaluation content:", evaluation_criteria_text)    
+        
+        print(f"📝 Starting research pipeline for query: '{query}'")
+        
+        # Step 1: Rewrite query for better retrieval
+        rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction=None)
+        
+        # Step 2: Retrieve relevant chunks (done only once)
+        print(f"🔍 Retrieving relevant chunks for all research components...")
+        context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+            self.vector_store, 
+            rewritten_query,
+            specific_file_ids=specific_file_ids,
+            specific_file_metadata=specific_file_metadata,
+            top_k=top_k
+        )
+        
+        # Format the required citations as a list for the prompt
+        formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
+        
+        # Step 2.5: Perform web search if enabled
+        web_results = None
+        if use_web_search:
+            web_results = perform_web_search(query)
+            if web_results:
+                print("✅ Web search completed successfully")
+            else:
+                print("⚠️ Web search returned no results or failed")
+                web_results = "No relevant web search results found."
+        
+        # Step 3: Generate literature synthesis
+        print(f"📚 Generating literature synthesis...")
+        
+        if evaluation_criteria and current_research:
+            previous_literature = current_research['literature']
+            previous_research_goals = current_research['research_goals']
+            previous_plan = current_research['study_plan']
+            # print(f"📖 Previous literature:", previous_literature)
+        
+        literature_template = get_literature_exploration_prompt().template
+        
+        literature = self._generate_with_context(
+            prompt_template=literature_template,
+            query=query,
+            context=context,
+            required_citations=formatted_required_citations,
+            word_limit=word_limit.get("literature_exploration"),
+            model_name=model_name,
+            temperature=temperature,
+            web_results=web_results,
+            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
+            previous_content=previous_literature if evaluation_criteria and current_research else None
+        )
+        
+        # Check citations for literature synthesis
+        literature, updated_base_citation_ids = self._check_citations(
+            answer=literature,
+            required_base_citations=required_base_citations,
+            relevant_chunks=relevant_chunks,
+            base_citation_ids=base_citation_ids,
+            model_name=model_name,
+            temperature=temperature,
+            word_limit=word_limit.get("literature_exploration")
+        )
+        
+        # Process citations for literature synthesis
+        literature_with_refs = process_citation_with_ids(literature, updated_base_citation_ids)
+        results["literature_exploration"] = literature_with_refs
+        
+        # Step 4: Generate research goals and problem statements
+        print(f"🎯 Generating research goals and problem statements...")
+        research_goals_template = get_research_goals_prompt().template
+        
+        research_goals = self._generate_with_context(
+            prompt_template=research_goals_template,
+            query=query,
+            context=context,
+            required_citations=formatted_required_citations,
+            literature=literature,
+            word_limit=word_limit.get("research_goals"),
+            model_name=model_name,
+            temperature=temperature,
+            web_results=None,
+            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
+            previous_content=previous_research_goals if evaluation_criteria and current_research else None
+        )
+        
+        # Check citations for research goals
+        research_goals, _ = self._check_citations(
+            answer=research_goals,
+            required_base_citations=required_base_citations,
+            relevant_chunks=relevant_chunks,
+            base_citation_ids=updated_base_citation_ids,  # Use the updated base citation IDs
+            model_name=model_name,
+            temperature=temperature,
+            word_limit=word_limit.get("research_goals")
+        )
+        
+        research_goals_with_refs = process_citation_with_ids(research_goals, updated_base_citation_ids)
+        results["research_goals"] = research_goals_with_refs
+        
+        # Step 5: Generate study plan
+        print(f"📋 Generating study plan...")
+        study_plan_template = get_study_plan_prompt().template
+        
+        study_plan = self._generate_with_context(
+            prompt_template=study_plan_template,
+            query=query,
+            context=context,
+            required_citations=formatted_required_citations,
+            literature=literature,
+            research_questions=research_goals,
+            word_limit=word_limit.get("study_plan"),
+            model_name=model_name,
+            temperature=temperature,
+            web_results=None,
+            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
+            previous_content=previous_plan if evaluation_criteria and current_research else None
+        )
+        
+        # Check citations for study plan
+        study_plan, _ = self._check_citations(
+            answer=study_plan,
+            required_base_citations=required_base_citations,
+            relevant_chunks=relevant_chunks,
+            base_citation_ids=updated_base_citation_ids,  # Use the updated base citation IDs
+            model_name=model_name,
+            temperature=temperature,
+            word_limit=word_limit.get("study_plan")
+        )
+
+        study_plan_with_refs = process_citation_with_ids(study_plan, updated_base_citation_ids)
+        results["study_plan"] = study_plan_with_refs
+        
+        # Step 6: Return all results
+        return results
+
+    def run_and_save_research_pipeline(
+        self,
+        query: str,
+        output_file: str,
+        model_name: str = "gpt-3.5-turbo",
+        temperature: float = 0.0,
+        top_k: int = 10,
+        word_limit: Optional[Dict[str, int]] = None,
+        use_web_search: bool = False,
+        specific_file_id: Optional[str] = None,
+        specific_file_metadata: Optional[Dict[str, str]] = None
+    ) -> Dict[str, str]:
+        """
+        Run the complete research pipeline and save results to a single file.
+        
+        Args:
+            query: Research area or topic to investigate
+            output_file: Path to save the complete research report
+            model_name: Model name to use
+            temperature: Generation temperature
+            top_k: Number of chunks to retrieve
+            word_limit: Dictionary mapping prompt types to word limits (optional)
+            use_web_search: Whether to use web search for literature synthesis
+            
+        Returns:
+            Dict[str, str]: Dictionary mapping prompt types to research outputs
+        """
+        # Run the pipeline
+        results = self.run_research_pipeline(
+            query=query,
+            model_name=model_name,
+            temperature=temperature,
+            top_k=top_k,
+            word_limit=word_limit,
+            use_web_search=use_web_search,
+            specific_file_id=specific_file_id,
+            specific_file_metadata=specific_file_metadata
+        )
+        
+        # Save to a single file
+        self.save_research_to_file(results, output_file)
+        
+        return results
+
+    def save_research_to_file(self, results: Dict[str, str], output_file: str):
+        """
+        Save research results to a single file.
+        
+        Args:
+            results: Dictionary mapping prompt types to research outputs
+            output_file: Path to save the complete research report
+        """
+        try:
+            with open(output_file, "w", encoding="utf-8") as f:
+                f.write("# RESEARCH REPORT\n\n")
+                
+                if "literature_exploration" in results:
+                    f.write("## LITERATURE SYNTHESIS\n\n")
+                    f.write(results["literature_exploration"])
+                    f.write("\n\n")
+                
+                if "research_goals" in results:
+                    f.write("## RESEARCH GOALS AND PROBLEM STATEMENTS\n\n")
+                    f.write(results["research_goals"])
+                    f.write("\n\n")
+                
+                if "study_plan" in results:
+                    f.write("## STUDY PLAN\n\n")
+                    f.write(results["study_plan"])
+            
+            print(f"✅ Saved complete research report to {output_file}")
+        except Exception as e:
+            print(f"❌ Error saving research to file: {e}")
+
+    def generate_single_research_output(
+        self,
+        query: str,
+        prompt_type: PromptType,
+        model_name: str = "gpt-3.5-turbo",
+        temperature: float = 0.0,
+        top_k: int = 10,
+        user_instruction: Optional[str] = None,
+        literature: Optional[str] = None,
+        research_questions: Optional[str] = None,
+        word_limit: Optional[int] = None,
+        use_web_search: bool = False,
+        specific_file_ids: Optional[List[str]] = None,
+        specific_file_metadata: Optional[Dict[str, str]] = None
+    ) -> str:
+        """
+        Generate a single research output with the specified prompt type.
+        Uses base citation IDs from the beginning.
+        
+        Args:
+            query: Research area or topic to investigate
+            prompt_type: Type of research prompt to use
+            model_name: Model name to use
+            temperature: Generation temperature
+            top_k: Number of chunks to retrieve
+            user_instruction: User instruction for the model (optional)
+            literature: Literature synthesis for research goals and study plan (optional)
+            research_questions: Research questions for study plan (optional)
+            word_limit: Soft limit by including a word count instruction (optional)
+            
+        Returns:
+            str: Research output with references
+        """
+        # Create a word limit dictionary if needed
+        word_limit_dict = {prompt_type: word_limit} if word_limit is not None else None
+        
+        # If we need to generate just one component and have the prerequisites
+        if prompt_type == "research_goals" and literature is not None:
+            # Rewrite query
+            rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
+            
+            # Retrieve relevant chunks
+            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+                self.vector_store, 
+                rewritten_query, 
+                specific_file_ids=specific_file_ids,
+                specific_file_metadata=specific_file_metadata,
+                top_k=top_k
+            )
+            
+            # Format the required citations
+            formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
+            
+            # Generate research goals
+            research_goals_template = get_research_goals_prompt().template
+            
+            research_goals = self._generate_with_context(
+                prompt_template=research_goals_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                user_instruction=user_instruction,
+                literature=literature,
+                word_limit=word_limit,
+                model_name=model_name,
+                temperature=temperature,
+                web_results=None
+            )
+            
+            # Check citations
+            research_goals, updated_base_citation_ids = self._check_citations(
+                answer=research_goals,
+                required_base_citations=required_base_citations,
+                relevant_chunks=relevant_chunks,
+                base_citation_ids=base_citation_ids,
+                model_name=model_name,
+                temperature=temperature,
+                word_limit=word_limit
+            )
+            
+            # Process citations
+            return process_citation_with_ids(research_goals, updated_base_citation_ids)
+            
+        elif prompt_type == "study_plan" and literature is not None and research_questions is not None:
+            # Rewrite query
+            rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
+            
+            # Retrieve relevant chunks
+            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+                self.vector_store, 
+                rewritten_query, 
+                specific_file_ids=specific_file_ids,
+                specific_file_metadata=specific_file_metadata,
+                top_k=top_k
+            )
+            
+            # Format the required citations
+            formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
+            
+            # Generate study plan
+            study_plan_template = get_study_plan_prompt().template
+            
+            study_plan = self._generate_with_context(
+                prompt_template=study_plan_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature=literature,
+                user_instruction=user_instruction,
+                research_questions=research_questions,
+                word_limit=word_limit,
+                model_name=model_name,
+                temperature=temperature,
+                web_results=None
+            )
+            
+            # Check citations
+            study_plan, updated_base_citation_ids = self._check_citations(
+                answer=study_plan,
+                required_base_citations=required_base_citations,
+                relevant_chunks=relevant_chunks,
+                base_citation_ids=base_citation_ids,
+                model_name=model_name,
+                temperature=temperature,
+                word_limit=word_limit
+            )
+            
+            # Process citations
+            return process_citation_with_ids(study_plan, updated_base_citation_ids)
+        
+        elif prompt_type == "literature_exploration":
+            # Rewrite query
+            rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
+            
+            # Retrieve relevant chunks
+            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+                self.vector_store, 
+                rewritten_query, 
+                specific_file_ids=specific_file_ids,
+                specific_file_metadata=specific_file_metadata,
+                top_k=top_k
+            )
+            
+            # Format the required citations
+            formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
+            
+            # Perform web search if enabled (only for literature)
+            web_results = None
+            if use_web_search:
+                web_results = perform_web_search(query)
+                if web_results:
+                    print("✅ Web search completed successfully")
+                else:
+                    print("⚠️ Web search returned no results or failed")
+                    web_results = "No relevant web search results found."
+            
+            # Generate literature synthesis
+            literature_template = get_literature_exploration_prompt().template
+            
+            literature = self._generate_with_context(
+                prompt_template=literature_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                user_instruction=user_instruction,
+                word_limit=word_limit,
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results
+            )
+            
+            # Check citations
+            literature, updated_base_citation_ids = self._check_citations(
+                answer=literature,
+                required_base_citations=required_base_citations,
+                relevant_chunks=relevant_chunks,
+                base_citation_ids=base_citation_ids,
+                model_name=model_name,
+                temperature=temperature,
+                word_limit=word_limit
+            )
+            
+            # Process citations
+            return process_citation_with_ids(literature, updated_base_citation_ids)
+            
+        # Otherwise, run the full pipeline and return the requested component
+        results = self.run_research_pipeline(
+            query=query,
+            model_name=model_name,
+            temperature=temperature,
+            top_k=top_k,
+            word_limit=word_limit_dict,
+            use_web_search=use_web_search,
+            specific_file_metadata=specific_file_metadata,
+        )
+        
+        return results.get(prompt_type, "Error: Research component not generated.")
+
+class SimpleResearchRAG:
+    """
+    A minimal RAG system for research proposal generation that enhances LLM responses
+    with relevant retrieved documents.
+    """
+    
+    def __init__(
+        self,
+        vector_store_dir: str = "vector_store",
+        embedding_model: str = "text-embedding-3-large"
+    ):
+        """
+        Initialize the SimpleResearchRAG system using a pre-built vector store.
+        
+        Args:
+            vector_store_dir: Directory containing the persisted vector store
+            embedding_model: Model name for embeddings
+        """
+        # Load the pre-built vector store
+        self.vector_store = load_vector_store(
+            vector_store_dir=vector_store_dir,
+            embedding_model=embedding_model
+        )
+        
+        if self.vector_store is None:
+            raise ValueError(f"Could not load vector store from {vector_store_dir}")
+    
+    def _retrieve_context(
+        self, 
+        query: str, 
+        top_k: int = 10,
+        specific_file_ids: Optional[str] = None,
+        specific_file_metadata: Optional[Dict[str, str]] = None
+    ) -> str:
+        """
+        Retrieve relevant context for the query.
+        
+        Args:
+            query: Research query
+            top_k: Number of chunks to retrieve
+            specific_file_ids: Identifier of a specific file to include
+            specific_file_metadata: Dictionary of metadata key-value pairs to filter
+            
+        Returns:
+            str: Retrieved context as a string
+        """
+        # Create the retriever
+        retriever = self.vector_store.as_retriever(search_kwargs={"k": top_k})
+        
+        # Add filter for specific file if provided
+        filter_dict = {}
+        if specific_file_ids:
+            filter_dict["source"] = specific_file_ids
+        
+        # Add additional metadata filters if provided
+        if specific_file_metadata:
+            filter_dict.update(specific_file_metadata)
+            
+        # Apply filters if any
+        if filter_dict:
+            retriever.search_kwargs["filter"] = filter_dict
+        
+        # Retrieve documents
+        docs = retriever.get_relevant_documents(query)
+        
+        # Format documents as a single string
+        context = "\n\n".join([f"Document {i+1}:\n{doc.page_content}" for i, doc in enumerate(docs)])
+        
+        return context
+    
+    def generate_research_proposal_with_rag(
+        self,
+        idea: str,
+        abstract: str = "",
+        model_name: str = "gpt-4o-mini",
+        temperature: float = 0.5,
+        top_k: int = 10,
+        use_web_search: bool = False,
+        specific_file_ids: Optional[str] = None,
+        specific_file_metadata: Optional[Dict[str, str]] = None
+    ) -> str:
+        """
+        Generate a RAG-enhanced research proposal based on a research idea.
+        
+        Args:
+            idea: One-line research idea or question
+            abstract: Research abstract for additional context
+            model_name: Model name to use
+            temperature: Generation temperature
+            top_k: Number of chunks to retrieve
+            use_web_search: Whether to use web search
+            specific_file_ids: Identifier of a specific file to include
+            specific_file_metadata: Dictionary of metadata key-value pairs to filter
+            
+        Returns:
+            str: RAG-enhanced research proposal
+        """
+        # Initialize LLM
+        llm = ChatOpenAI(
+            model_name=model_name,
+            temperature=temperature
+        )
+        
+        # Retrieve context from vector store
+        context = self._retrieve_context(
+            query=idea,
+            top_k=top_k,
+            specific_file_ids=specific_file_ids,
+            specific_file_metadata=specific_file_metadata
+        )
+        
+        # Perform web search if enabled
+        web_results = None
+        if use_web_search:
+            web_results = perform_web_search(idea)
+        
+        # Create the enhanced prompt template
+        RESEARCH_PROPOSAL_PROMPT = """
+        Please elaborate an introduction based on the following research idea, abstract, relevant academic sources, and web result.
+
+        Research Idea: {idea}
+
+        Research abstract: {abstract}
+
+        Relevant academic sources:
+        {context}
+        
+        Web results:
+        {web_results_section}
+        """
+        
+        # Add web results if available
+        web_results_section = ""
+        if web_results:
+            web_results_section = f"Recent web search results:\n{web_results}"
+        
+        # Create the prompt template
+        prompt = PromptTemplate(
+            template=RESEARCH_PROPOSAL_PROMPT,
+            input_variables=["idea", "abstract", "context", "web_results_section"]
+        )
+        
+        # Create the chain
+        chain = prompt | llm | StrOutputParser()
+        
+        # Generate proposal
+        proposal = chain.invoke({
+            "idea": idea,
+            "abstract": abstract,
+            "context": context,
+            "web_results_section": web_results_section
+        })
+        
+        return proposal

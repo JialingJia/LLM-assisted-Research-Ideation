@@ -1,0 +1,289 @@
+import React from 'react';
+import {
+  Typography,
+  Box,
+  Button,
+  Checkbox,
+  Stack,
+  Link,
+  Drawer,
+  IconButton,
+  Input,
+  CircularProgress,
+  Alert,
+  Divider
+} from '@mui/joy';
+import CloseIcon from '@mui/icons-material/Close';
+import SearchIcon from '@mui/icons-material/Search';
+import { trackSearchQuery } from './analytics';
+
+const SearchResultsDrawer = ({ 
+  open, 
+  onClose, 
+  searchResults, 
+  selectedPapers, 
+  onTogglePaper,
+  onSearch,
+  searchQuery,
+  setSearchQuery,
+  loading,
+  onProcessPapers,
+  onGenerateDirect,
+  processing,
+  synthesizing,
+  selectedResearchIdea
+}) => {
+  // Handle link click to prevent paper selection
+  const handleLinkClick = (e) => {
+    e.stopPropagation(); // Prevent the click from triggering the parent onClick
+  };
+
+  // Handle search when Enter key is pressed
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      trackSearchQuery();
+      onSearch(searchQuery);
+    }
+  };
+
+  return (
+    <Drawer
+      size="sm"
+      variant="outlined"
+      open={open}
+      onClose={onClose}
+      anchor="left"
+      slotProps={{
+        content: {
+          sx: {
+            width: '450px',
+            maxWidth: '100vw',
+            bgcolor: 'background.surface',
+            p: 0,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }
+        }
+      }}
+    >
+      {/* Header with title and close button */}
+      <Box sx={{ 
+        p: 2, 
+        borderBottom: '1px solid', 
+        borderColor: 'divider',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}>
+        <Typography level="title-lg">Literature Search</Typography>
+        <IconButton onClick={onClose} variant="plain" color="neutral">
+          <CloseIcon />
+        </IconButton>
+      </Box>
+      
+      {/* Search Box */}
+      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', mb: 1 }}>
+          <Input
+            placeholder="Search for academic papers..."
+            sx={{ flex: 1, mr: 1 }}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyPress={handleKeyPress}
+            startDecorator={<SearchIcon />}
+          />
+          <Button 
+            variant="solid" 
+            color="primary"
+            onClick={() => {
+              trackSearchQuery();
+              onSearch(searchQuery);
+            }}
+            disabled={loading || !searchQuery.trim()}
+          >
+            {loading ? <CircularProgress size="sm" /> : 'Search'}
+          </Button>
+        </Box>
+        <Typography level="body-sm">
+          Enter keywords or research topic to find relevant papers
+        </Typography>
+      </Box>
+      
+      {/* Selected Papers Section */}
+      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Typography level="title-sm" sx={{ mb: 1 }}>
+          Selected papers ({selectedPapers.length})
+        </Typography>
+        
+        {selectedPapers.length > 0 ? (
+          <Box 
+            sx={{ 
+              maxHeight: '150px', 
+              overflow: 'auto',
+              mb: 2,
+              border: '1px solid',
+              borderColor: 'primary.200',
+              borderRadius: 'sm',
+              p: 1,
+              bgcolor: 'primary.50'
+            }}
+          >
+            {selectedPapers.map((paper, index) => (
+              <Box 
+                key={index} 
+                sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  mb: index < selectedPapers.length - 1 ? 1 : 0,
+                  pb: index < selectedPapers.length - 1 ? 1 : 0,
+                  borderBottom: index < selectedPapers.length - 1 ? '1px solid' : 'none',
+                  borderColor: 'primary.100'
+                }}
+              >
+                <Typography level="body-sm" sx={{ flex: 1 }}>
+                  {paper.Title}
+                  {paper.URL && (
+                    <Link 
+                      href={paper.URL} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      size="sm"
+                      sx={{ ml: 1 }}
+                      onClick={handleLinkClick}
+                    >
+                      [PDF]
+                    </Link>
+                  )}
+                </Typography>
+                <Button 
+                  size="sm" 
+                  variant="plain" 
+                  color="danger" 
+                  onClick={() => onTogglePaper(paper)}
+                  sx={{ p: '2px 4px', minWidth: 'auto' }}
+                >
+                  ✕
+                </Button>
+              </Box>
+            ))}
+          </Box>
+        ) : (
+          <Typography level="body-sm" sx={{ mb: 2, color: 'text.secondary' }}>
+            No papers selected. Search and select papers to begin.
+          </Typography>
+        )}
+        
+        {/* Action Button */}
+        <Button 
+          size="sm" 
+          variant="solid" 
+          color="primary" 
+          sx={{ width: '100%' }}
+          onClick={onProcessPapers}
+          disabled={processing || synthesizing || selectedPapers.length === 0}
+          startDecorator={processing || synthesizing ? <CircularProgress size="sm" /> : null}
+        >
+          {processing || synthesizing ? 'Processing...' : 'Process and synthesize'}
+        </Button>
+      </Box>
+      
+      {/* Search Results Section */}
+      <Typography level="title-sm" sx={{ px: 2, py: 1.5 }}>
+        Search Results {searchResults.length > 0 && `(${searchResults.length})`}
+      </Typography>
+      
+      {/* Search Results List */}
+      <Box sx={{ 
+        flex: 1,
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column'
+      }}>
+        {searchResults.length > 0 ? (
+          searchResults.map((paper, index) => (
+            <Box 
+              key={index} 
+              sx={{ 
+                p: 2, 
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                display: 'flex',
+                alignItems: 'flex-start',
+                '&:hover': {
+                  bgcolor: 'action.hover',
+                },
+              }}
+            >
+              <Box 
+                sx={{ 
+                  flex: 1, 
+                  mr: 2, 
+                  cursor: 'pointer' 
+                }} 
+                onClick={() => onTogglePaper(paper)}
+              >
+                <Typography level="title-sm">{paper.Title}</Typography>
+                <Typography level="body-xs">{paper.Authors} ({paper.Year})</Typography>
+                {paper.Citations > 0 && (
+                  <Typography level="body-xs">Citations: {paper.Citations}</Typography>
+                )}
+                {paper.Venue && (
+                  <Typography level="body-xs">Venue: {paper.Venue}</Typography>
+                )}
+                {paper.URL && (
+                  <Typography level="body-xs">
+                    URL: <Link 
+                      href={paper.URL} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      onClick={handleLinkClick}
+                    >
+                      {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
+                    </Link>
+                  </Typography>
+                )}
+                {paper.source && (
+                  <Typography level="body-xs">Source: {paper.source}</Typography>
+                )}
+                {paper.Abstract && (
+                  <Box sx={{ mt: 1 }}>
+                    <Typography level="body-xs" sx={{ 
+                      display: '-webkit-box',
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}>
+                      {paper.Abstract}
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+              <Checkbox
+                checked={selectedPapers.some(p => p.Title === paper.Title)}
+                onChange={() => onTogglePaper(paper)}
+              />
+            </Box>
+          ))
+        ) : (
+          <Box
+            sx={{
+              p: 4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flex: 1
+            }}
+          >
+            <Typography level="body-sm" textAlign="center" color="text.secondary">
+              {loading ? 'Searching...' : 'No papers found. Try a different search query.'}
+            </Typography>
+          </Box>
+        )}
+      </Box>
+    </Drawer>
+  );
+};
+
+export default SearchResultsDrawer;

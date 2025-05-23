@@ -1,0 +1,337 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Typography,
+  Box,
+  Button,
+  Stack,
+  CircularProgress,
+  Checkbox
+} from '@mui/joy';
+import SaveIcon from '@mui/icons-material/Save';
+import LexicalEditorComponent from './LexicalEditor/LexicalEditorComponent';
+import InstructionPopup from './InstructionPopup';
+import { trackEditorSave } from './analytics';
+
+// Styles defined as objects to improve readability and reusability
+const styles = {
+  editorContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    height: '400px', // Fixed height
+    border: '1px solid var(--joy-palette-divider)',
+    borderRadius: 'var(--joy-radius-sm)',
+    overflow: 'hidden', // Hide overflow at container level
+    marginBottom: '16px',
+  },
+  loadingContainer: {
+    display: 'flex', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    height: '100%',
+    width: '100%'
+  },
+  actionBar: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '8px'
+  }
+};
+
+const SynthesisEditor = ({
+  synthesis = '',
+  formattedSynthesis: externalEditableSynthesis,
+  setEditableSynthesis: externalSetEditableSynthesis,
+  onSave,
+  onSaveContent, // Add support for this alternative prop name
+  onRevise,
+  onSync,
+  onCreateSnapshot,
+  isEditing = false,
+  isProcessing = false,
+  processing = false,
+  synthesizing = false,
+  syncButtonText = "Sync with following steps",
+  reviseButtonText = "Instruct LLM to revise",
+  references = '', 
+  formattedReferences = '',
+  citationMap = {},
+  isApiUpdate = false,
+  allowContentEditing = true,
+  allowLLMInstructions = true
+}) => {
+  // Internal state for content
+  const [internalEditableSynthesis, setInternalEditableSynthesis] = useState(synthesis);
+  
+  // Track whether content has been edited and needs saving
+  const [isEdited, setIsEdited] = useState(false);
+  
+  // Flag to identify API updates vs user edits
+  const [internalIsApiUpdate, setInternalIsApiUpdate] = useState(false);
+
+  useEffect(() => {
+    console.log("isEdited changed to:", isEdited);
+  }, [isEdited]);
+  
+  // Add this new effect to sync the parent's isApiUpdate prop with internal state
+  useEffect(() => {
+    console.log("Parent isApiUpdate changed:", isApiUpdate);
+    if (isApiUpdate) {
+      console.log("Syncing parent isApiUpdate to internal state");
+      // Force both flags to reset immediately
+      setInternalIsApiUpdate(true);
+      setIsEdited(false);
+      
+      // After a short delay, force a re-check
+      setTimeout(() => {
+        console.log("Re-checking isEdited state:", isEdited);
+        setIsEdited(false); // Ensure isEdited stays false
+      }, 600);
+    }
+  }, [isApiUpdate]);
+
+  // Track previous state for detecting API updates
+  const prevStateRef = useRef({
+    synthesis,
+    processing,
+    synthesizing
+  });
+
+  // Determine which state to use (external or internal)
+  const editableSynthesis = externalEditableSynthesis !== undefined ? 
+    externalEditableSynthesis : internalEditableSynthesis;
+  const setEditableSynthesis = externalSetEditableSynthesis || setInternalEditableSynthesis;
+
+  // Update internal state when synthesis changes from props
+  useEffect(() => {
+    const prevState = prevStateRef.current;
+    
+    if (synthesis !== prevState.synthesis && (internalIsApiUpdate || !isEdited)) {
+      console.log("Detected API update:", {
+        prevSynthesis: prevState.synthesis?.length,
+        newSynthesis: synthesis?.length,
+        processing,
+        synthesizing
+      });
+      
+      // Flag as API update
+      setInternalIsApiUpdate(true);
+      console.log("APiUpdate:", internalIsApiUpdate);
+      
+      // Update editable synthesis
+      setEditableSynthesis(synthesis);
+      setInternalEditableSynthesis(synthesis);
+      
+      // Reset edited flag since we have new content
+      setIsEdited(false);
+    } else {
+      // For regular updates, just update the reference
+      setInternalIsApiUpdate(false);
+      // setIsEdited(false);
+      // setEditableSynthesis(synthesis);
+      // setInternalEditableSynthesis(synthesis);
+    }
+    
+    // Update reference
+    prevStateRef.current = {
+      synthesis,
+      processing,
+      synthesizing
+    };
+  }, [synthesis, processing, synthesizing, setEditableSynthesis, internalIsApiUpdate, isEdited]);
+
+  // Handle content changes in editor (without autosave)
+  const handleEditorChange = (newContent) => {
+    console.log("Editor changed, new content length:", newContent?.length);
+    
+    // Update both internal and external state if provided
+    setInternalEditableSynthesis(newContent);
+    if (externalSetEditableSynthesis) {
+      externalSetEditableSynthesis(newContent);
+    }
+    
+    // Mark as edited
+    setIsEdited(true);
+    
+    // Clear API update flag for user edits
+    setInternalIsApiUpdate(false);
+  };
+  
+  // Handle save button click
+  const handleSave = () => {
+
+    trackEditorSave();
+
+    console.log("SAVE DEBUG:", {
+      editableSynthesis: editableSynthesis,
+      internalEditableSynthesis: internalEditableSynthesis,
+      externalEditableSynthesis: externalEditableSynthesis,
+      synthesis: synthesis,
+      length: editableSynthesis?.length
+    });
+    
+    // Get the current content to save - use the most up-to-date version
+    const contentToSave = internalEditableSynthesis;
+    
+    // Support both onSave and onSaveContent prop names for better compatibility
+    if (onSave) {
+      // Call the parent's onSave handler with the current edited content
+      onSave(contentToSave);
+    } else if (onSaveContent) {
+      // Support for ResearchGoals.jsx which uses onSaveContent
+      onSaveContent(contentToSave);
+    }
+    
+    // Reset edited flag since we've saved
+    setIsEdited(false);
+  };
+
+  // Handle instruction submission from popup
+  const handleInstructionSubmit = (instruction) => {
+    if (onRevise && instruction.trim()) {
+
+      if (onCreateSnapshot) {
+        onCreateSnapshot();
+      }
+
+      // Flag as API update for next content change
+      setInternalIsApiUpdate(true);
+      onRevise(instruction);
+    }
+  };
+
+  // Handle revising a selected portion of text
+  const handleReviseSelection = (selectedText, instruction) => {
+    if (onRevise) {
+      // Flag as API update for next content change
+      setInternalIsApiUpdate(true);
+      onRevise(instruction, selectedText);
+    }
+  };
+
+  // Get the content to display based on the current state
+  // const getContentToDisplay = () => {
+  //   // If we have content and we're in an API update, prioritize showing it
+  //   if (internalIsApiUpdate && (editableSynthesis || synthesis)) {
+  //     return editableSynthesis || synthesis;
+  //   }
+    
+  //   // For loading states without content, show empty
+  //   if ((processing || synthesizing) && !editableSynthesis && !synthesis) {
+  //     return '';
+  //   }
+    
+  //   // Otherwise use the normal display logic
+  //   return editableSynthesis !== undefined ? editableSynthesis : '';
+  // };
+
+  const getContentToDisplay = () => {
+    console.log("Getting content to display:", {
+      processing, synthesizing, isApiUpdate, internalIsApiUpdate,
+      editableSynthesis: editableSynthesis?.length,
+      synthesis: synthesis?.length
+    });
+    
+    // Always prioritize showing the latest API content when an update is happening
+    if (internalIsApiUpdate) {
+      console.log("API update in progress - prioritizing latest content");
+      return editableSynthesis || synthesis || '';
+    }
+    
+    // For loading states without API updates, show empty
+    if ((processing || synthesizing) && !internalIsApiUpdate) {
+      return '';
+    }
+    
+    // When editing, use the editableSynthesis
+    if (isEditing) {
+      return editableSynthesis || '';
+    }
+    
+    // Otherwise, show the most appropriate content
+    return editableSynthesis || synthesis || '';
+  };
+
+  return (
+    <Box sx={styles.editorContainer}>
+      {/* Editor or Loading Indicator */}
+      <Box sx={{ 
+        flex: 1, 
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
+      }}>
+        {processing || synthesizing ? (
+          <Box sx={styles.loadingContainer}>
+            <CircularProgress size="sm" />
+            <Typography level="body-sm" sx={{ ml: 2 }}>
+              Generating...
+            </Typography>
+          </Box>
+        ) : (
+          <LexicalEditorComponent
+            content={getContentToDisplay()}
+            onChange={handleEditorChange}
+            onReviseSelection={handleReviseSelection}
+            placeholder="Enter synthesis text..."
+            autoFocus={false} // Explicitly disable auto-focus
+            isLoading={processing || synthesizing} // Pass loading state
+            isApiUpdate={internalIsApiUpdate} // Pass the API update flag
+            readOnly={!allowContentEditing}
+          />
+        )}
+      </Box>
+      
+      {/* Action Bar */}
+      {(allowContentEditing || allowLLMInstructions) && (
+      <Box sx={styles.actionBar}>
+        {/* Left Side - Instruction Popup */}
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <InstructionPopup
+            onSubmit={handleInstructionSubmit}
+            disabled={!synthesis || processing || synthesizing}
+            buttonText={reviseButtonText}
+            placeholderText="E.g., Make it more concise, add technical details..."
+          />
+          
+          {/* Save Button */}
+          <Button
+            size="sm"
+            variant={isEdited ? "solid" : "plain"}
+            color="primary"
+            // startDecorator={<SaveIcon />}
+            onClick={handleSave}
+            disabled={!isEdited || processing || synthesizing || !allowContentEditing}
+            sx={{ ml: 2 }}
+          >
+            Save
+          </Button>
+        </Box>
+        
+        {/* Right Side - Sync Checkbox */}
+        {/* {synthesis && (
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Checkbox
+              label={syncButtonText}
+              size="sm"
+              color="primary"
+              disabled={!synthesis || processing || synthesizing}
+              onChange={(e) => {
+                if (e.target.checked && onSync) {
+                  // Flag as API update
+                  setIsApiUpdate(true);
+                  onSync();
+                }
+              }}
+            />
+          </Box>
+        )} */}
+      </Box>
+      )}
+    </Box>
+  );
+};
+
+export default SynthesisEditor;

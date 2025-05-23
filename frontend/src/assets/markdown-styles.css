@@ -1,0 +1,83 @@
+/* Markdown styling */
+.markdown-content {
+    font-family: inherit;
+    line-height: 1.6;
+    color: inherit;
+    width: 100%;
+  }
+  
+  .markdown-content h1 {
+    font-size: 1.8rem;
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+  
+  .markdown-content h2 {
+    font-size: 1.5rem;
+    margin-top: 1.3rem;
+    margin-bottom: 0.8rem;
+    font-weight: 600;
+  }
+  
+  .markdown-content h3 {
+    font-size: 1.2rem;
+    margin-top: 1.1rem;
+    margin-bottom: 0.7rem;
+    font-weight: 600;
+  }
+  
+  .markdown-content p {
+    margin-bottom: 1rem;
+  }
+  
+  .markdown-content ul, .markdown-content ol {
+    margin-left: 2rem;
+    margin-bottom: 1rem;
+  }
+  
+  .markdown-content li {
+    margin-bottom: 0.5rem;
+  }
+  
+  .markdown-content blockquote {
+    border-left: 3px solid #ccc;
+    padding-left: 1rem;
+    margin-left: 0;
+    color: #666;
+  }
+  
+  .markdown-content code {
+    background-color: #f0f0f0;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    font-family: monospace;
+  }
+  
+  .markdown-content pre {
+    background-color: #f0f0f0;
+    padding: 1rem;
+    border-radius: 5px;
+    overflow-x: auto;
+  }
+  
+  .markdown-content pre code {
+    background-color: transparent;
+    padding: 0;
+  }
+  
+  .markdown-content table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-bottom: 1rem;
+  }
+  
+  .markdown-content th, .markdown-content td {
+    border: 1px solid #ddd;
+    padding: 0.5rem;
+  }
+  
+  .markdown-content th {
+    background-color: #f0f0f0;
+    font-weight: 600;
+  }

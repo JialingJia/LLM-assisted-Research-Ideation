@@ -1,0 +1,87 @@
+const ANALYTICS_STORAGE_KEY = 'research_app_analytics';
+
+// Initialize analytics data structure with variant tracking
+const initAnalytics = (currentVariant = 'FULL') => {
+  const defaultAnalytics = {
+    downloadsCount: 0,
+    seedIdeasCount: 0, 
+    searchQueriesCount: 0,
+    processAndSynthesisCount: 0,
+    editorSaveCount: 0,
+    researchRegenerationCount: 0,
+    pipelineRunCount: 0,
+    llmInstructionCount: 0,
+    startDate: new Date().toISOString(),
+    // Track which variant is being used
+    currentVariant: currentVariant
+  };
+  
+  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(defaultAnalytics));
+  return defaultAnalytics;
+};
+
+// Get current analytics data
+const getAnalytics = () => {
+  const data = localStorage.getItem(ANALYTICS_STORAGE_KEY);
+  return data ? JSON.parse(data) : initAnalytics();
+};
+
+// Update specific metric
+const incrementMetric = (metricName) => {
+  const analytics = getAnalytics();
+  analytics[metricName]++;
+  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(analytics));
+  return analytics;
+};
+
+// Update the current variant
+export const updateVariant = (variant) => {
+  const analytics = getAnalytics();
+  analytics.currentVariant = variant;
+  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(analytics));
+  return analytics;
+};
+
+// Tracking functions
+export const trackDownload = () => incrementMetric('downloadsCount');
+export const trackSeedIdeas = () => incrementMetric('seedIdeasCount');
+export const trackSearchQuery = () => incrementMetric('searchQueriesCount');
+export const trackProcessSynthesis = () => incrementMetric('processAndSynthesisCount');
+export const trackEditorSave = () => incrementMetric('editorSaveCount');
+export const trackResearchRegeneration = () => incrementMetric('researchRegenerationCount');
+export const trackPipelineRun = () => incrementMetric('pipelineRunCount');
+export const trackLLMInstruction = () => incrementMetric('llmInstructionCount'); 
+
+// Get analytics summary and reset
+export const getAnalyticsSummaryAndReset = (currentVariant) => {
+  const analytics = getAnalytics();
+  const startDate = new Date(analytics.startDate);
+  const now = new Date();
+  const cycleTimeHours = ((now - startDate) / (1000 * 60 * 60)).toFixed(2);
+  
+  // Get variant name in a readable format
+  const variantName = analytics.currentVariant || 'FULL';
+  
+  // Create summary
+  const summary = `
+## User Interaction Statistics
+
+* **Interface version:** ${variantName}
+* **Session duration:** ${cycleTimeHours} hours
+* **Seed ideas generated:** ${analytics.seedIdeasCount}
+* **Literature searches performed:** ${analytics.searchQueriesCount}
+* **Process and synthesis operations:** ${analytics.processAndSynthesisCount}
+* **LLM instruction submissions:** ${analytics.llmInstructionCount}
+* **Editor content saves:** ${analytics.editorSaveCount}
+* **Research regenerations:** ${analytics.researchRegenerationCount}
+* **Research pipeline runs:** ${analytics.pipelineRunCount}
+`;
+
+  // Reset for next cycle, maintaining the current variant
+  initAnalytics(currentVariant || analytics.currentVariant);
+  
+  return summary;
+};
+
+// Initialize on first import
+initAnalytics();

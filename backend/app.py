@@ -74,6 +74,81 @@ CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 #         }
 #     })
 
+# Add this function to your app.py for debugging
+
+@app.route('/api/debug_vector_store', methods=['GET'])
+def debug_vector_store():
+    """Debug endpoint to check vector store status"""
+    try:
+        vector_store_dir = os.path.join(base_path, 'vector_store')
+        
+        debug_info = {
+            'base_path': base_path,
+            'vector_store_dir': vector_store_dir,
+            'directory_exists': os.path.exists(vector_store_dir),
+            'directory_contents': [],
+            'is_directory': os.path.isdir(vector_store_dir) if os.path.exists(vector_store_dir) else False,
+            'permissions': None
+        }
+        
+        # Check directory contents
+        if os.path.exists(vector_store_dir):
+            try:
+                contents = os.listdir(vector_store_dir)
+                debug_info['directory_contents'] = contents
+                debug_info['file_count'] = len(contents)
+                
+                # Check for ChromaDB specific files
+                chroma_files = [f for f in contents if 'chroma' in f.lower() or f.endswith('.sqlite3')]
+                debug_info['chroma_files'] = chroma_files
+                
+                # Check permissions
+                debug_info['readable'] = os.access(vector_store_dir, os.R_OK)
+                debug_info['writable'] = os.access(vector_store_dir, os.W_OK)
+                
+            except Exception as e:
+                debug_info['directory_error'] = str(e)
+        
+        # Try to load the vector store
+        try:
+            from utils.rag_basic import load_vector_store
+            vector_store = load_vector_store(vector_store_dir, embedding_model="text-embedding-3-large")
+            debug_info['vector_store_loaded'] = vector_store is not None
+            debug_info['vector_store_type'] = type(vector_store).__name__ if vector_store else None
+            
+            if vector_store:
+                try:
+                    # For LangChain Chroma, use _collection.get() instead of get()
+                    if hasattr(vector_store, '_collection'):
+                        collection_info = vector_store._collection.get()
+                        debug_info['document_count'] = len(collection_info['ids']) if collection_info and 'ids' in collection_info else 0
+                        debug_info['collection_name'] = vector_store._collection.name if hasattr(vector_store._collection, 'name') else 'unknown'
+                    else:
+                        # Fallback method
+                        try:
+                            # Try similarity search to test if vector store works
+                            results = vector_store.similarity_search("test", k=1)
+                            debug_info['search_test'] = f"Success - found {len(results)} results"
+                        except Exception as search_e:
+                            debug_info['search_test_error'] = str(search_e)
+                except Exception as e:
+                    debug_info['collection_error'] = str(e)
+                    
+        except Exception as e:
+            debug_info['load_error'] = str(e)
+            debug_info['vector_store_loaded'] = False
+        
+        return jsonify({
+            'status': 'success',
+            'debug_info': debug_info
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
 def generate_research_ideas(topics, num_ideas=3, model_name="gpt-4.1-nano", temperature=0.5):
     """
     Generate research ideas that combine multiple topics.

@@ -23,6 +23,11 @@ import { VARIANTS, getFeatureFlagsForVariant } from './components/variants';
 import { trackSeedIdeas, trackPipelineRun } from './components/analytics';
 import ComparisonModal from './components/ComparisonModal';
 
+// Set backend API
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// const API_URL = 'http://localhost:5000';
+console.log('Using API URL:', API_URL)
+
 function App() {
   const [researchScope, setResearchScope] = useState('');
   const [selectedArticles, setSelectedArticles] = useState([1, 2, 4]); // Pre-selected items for demo
@@ -65,11 +70,6 @@ function App() {
   const [showCompareButtons, setShowCompareButtons] = useState(false);
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
   const [triggeredSection, setTriggeredSection] = useState(null);
-
-  // Set backend API
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-  // const API_URL = 'http://localhost:5000';
-  console.log('Using API URL:', API_URL)
 
   // Auto-refresh when user change version
   useEffect(() => {
@@ -1324,7 +1324,6 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('literature')}
-            apiURL={API_URL}
           />
 
           <Divider sx={{ my: 2 }} />
@@ -1354,7 +1353,6 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('goals')}
-            apiURL={API_URL}
           />
 
           <Divider sx={{ my: 2 }} />
@@ -1383,7 +1381,6 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('plan')}
-            apiURL={API_URL}
           />
         </Sheet>
 
@@ -1411,7 +1408,6 @@ function App() {
                     allowSuggestedImprovements={featureFlags.allowSuggestedImprovements} 
                     allowEvaluationStep={featureFlags.allowEvaluationStep}
                     autoSelectAllImprovements={featureFlags.autoSelectAllImprovements}
-                    apiURL={API_URL}
                   />
                 </Sheet>
 

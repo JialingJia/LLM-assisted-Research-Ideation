@@ -66,6 +66,11 @@ function App() {
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
   const [triggeredSection, setTriggeredSection] = useState(null);
 
+  // Set backend API
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  // const API_URL = 'http://localhost:5000';
+  console.log('Using API URL:', API_URL)
+
   // Auto-refresh when user change version
   useEffect(() => {
     // Check if there's a variant specified in the URL when the component mounts
@@ -75,7 +80,7 @@ function App() {
       setCurrentVariant(variantParam);
       setFeatureFlags(getFeatureFlagsForVariant(variantParam));
     }
-  }, []);  // Empty dependency array means this runs once on mount
+  }, []);
 
   // Function to capture current research state as a snapshot
   // const captureCurrentVersion = () => {
@@ -868,7 +873,7 @@ function App() {
     setShowIdeasPanel(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/generate', {
+      const response = await fetch(`${API_URL}/api/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -927,7 +932,7 @@ function App() {
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:5000/api/research_pipeline', {
+      const response = await fetch(`${API_URL}/api/research_pipeline`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1045,7 +1050,7 @@ function App() {
       };
 
       // Call the refinement API endpoint
-      const response = await fetch('http://localhost:5000/api/research_refine', {
+      const response = await fetch(`${API_URL}/api/research_refine`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1319,6 +1324,7 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('literature')}
+            apiURL={API_URL}
           />
 
           <Divider sx={{ my: 2 }} />
@@ -1348,6 +1354,7 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('goals')}
+            apiURL={API_URL}
           />
 
           <Divider sx={{ my: 2 }} />
@@ -1376,6 +1383,7 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('plan')}
+            apiURL={API_URL}
           />
         </Sheet>
 
@@ -1403,6 +1411,7 @@ function App() {
                     allowSuggestedImprovements={featureFlags.allowSuggestedImprovements} 
                     allowEvaluationStep={featureFlags.allowEvaluationStep}
                     autoSelectAllImprovements={featureFlags.autoSelectAllImprovements}
+                    apiURL={API_URL}
                   />
                 </Sheet>
 

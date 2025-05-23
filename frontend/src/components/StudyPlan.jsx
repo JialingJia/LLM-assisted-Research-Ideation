@@ -8,6 +8,9 @@ import {
 import SynthesisEditor from './SynthesisEditor';
 import CompareButton from './CompareButton';
 
+// const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const StudyPlan = ({ 
   synthesis = '',
   formattedSynthesis = '', 
@@ -110,7 +113,7 @@ const StudyPlan = ({
         Specific query expansion instructions: ${instruction}
       `;
       
-      const response = await fetch('http://localhost:5000/api/plan', {
+      const response = await fetch(`${API_BASE_URL}/api/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

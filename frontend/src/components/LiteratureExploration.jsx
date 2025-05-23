@@ -13,8 +13,9 @@ import SynthesisEditor from './SynthesisEditor';
 import { trackProcessSynthesis } from './analytics';
 import CompareButton from './CompareButton';
 
-// API base URL - adjust as needed
-const API_BASE_URL = 'http://localhost:5000';
+// API URL
+// const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const LiteratureExploration = ({ 
   selectedArticles = [], 

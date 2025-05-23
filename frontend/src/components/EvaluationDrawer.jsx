@@ -30,6 +30,10 @@ import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
 import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import AddIcon from '@mui/icons-material/Add';
 
+// API URL
+// const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const ExpandableMessage = ({ message, type = "reflection", index, criteriaId, onFeedback, feedbackState }) => {
   const [expanded, setExpanded] = useState(false);
   
@@ -209,7 +213,7 @@ const EvaluationDrawer = ({
     setError(null);
     
     try {
-      const response = await fetch('http://localhost:5000/api/evaluate', {
+      const response = await fetch(`${API_BASE_URL}/api/evaluate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -283,7 +287,7 @@ const EvaluationDrawer = ({
     setError(null);
     
     try {
-      const response = await fetch('http://localhost:5000/api/generate_more_reflections', {
+      const response = await fetch(`${API_BASE_URL}/api/generate_more_reflections`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -60,19 +60,19 @@ def serve_react(path):
 
 # CORS(app, origins=[os.environ.get("FRONTEND_URL", "http://localhost:5173")])
 # CORS(app, origins="*", supports_credentials=True)
-CORS(app, origins=["https://llm-assisted-ri.up.railway.app/"])
+CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
 # Add a debug route to check if server is running
-@app.route('/', methods=['GET'])
-def root():
-    return jsonify({
-        "message": "Research Idea Generator API is running",
-        "endpoints": {
-            "health_check": "/api/health [GET]",
-            "generate_ideas": "/api/generate [POST]",
-            "search_papers": "/api/search [POST]",
-        }
-    })
+# @app.route('/', methods=['GET'])
+# def root():
+#     return jsonify({
+#         "message": "Research Idea Generator API is running",
+#         "endpoints": {
+#             "health_check": "/api/health [GET]",
+#             "generate_ideas": "/api/generate [POST]",
+#             "search_papers": "/api/search [POST]",
+#         }
+#     })
 
 def generate_research_ideas(topics, num_ideas=3, model_name="gpt-4.1-nano", temperature=0.5):
     """

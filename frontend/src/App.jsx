@@ -26,7 +26,8 @@ import ComparisonModal from './components/ComparisonModal';
 // Set backend API
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 // const API_URL = 'http://localhost:5000';
-console.log('Using API URL:', API_URL)
+console.log('Using API URL-local:', API_URL)
+console.log('Using API URL-develop:', import.meta.env.VITE_API_URL)
 
 function App() {
   const [researchScope, setResearchScope] = useState('');

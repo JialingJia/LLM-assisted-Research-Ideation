@@ -8,7 +8,7 @@ import {
 import SynthesisEditor from './SynthesisEditor';
 import CompareButton from './CompareButton';
 
-// const API_BASE_URL = 'http://localhost:5000';
+// const API_URL = 'http://localhost:5000';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const StudyPlan = ({ 
@@ -113,7 +113,7 @@ const StudyPlan = ({
         Specific query expansion instructions: ${instruction}
       `;
       
-      const response = await fetch(`${API_BASE_URL}/api/plan`, {
+      const response = await fetch(`${API_URL}/api/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

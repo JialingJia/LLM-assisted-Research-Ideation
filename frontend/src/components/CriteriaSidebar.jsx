@@ -19,7 +19,7 @@ import ImprovementsModal from './ImprovementsModal';
 import { trackResearchRegeneration } from './analytics';
 
 // API URL
-// const API_BASE_URL = 'http://localhost:5000';
+// const API_URL = 'http://localhost:5000';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const DEFAULT_CRITERIA = [
@@ -142,7 +142,7 @@ const CriteriaSidebar = ({
       // Create a fallback research idea if none is provided
       const researchIdea = researchData.researchIdea || "Generic research evaluation";
       
-      const response = await fetch(`${API_BASE_URL}/api/generate_criteria`, {
+      const response = await fetch(`${API_URL}/api/generate_criteria`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -317,7 +317,7 @@ const CriteriaSidebar = ({
     
     try {
       // First, create automatic evaluation reflections using the API
-      const response = await fetch(`${API_BASE_URL}/api/evaluate`, {
+      const response = await fetch(`${API_URL}/api/evaluate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -461,7 +461,7 @@ const CriteriaSidebar = ({
       const feedbackToUse = feedback || feedbackData;
       
       // Make API call to generate improvements based on feedback
-      const response = await fetch(`${API_BASE_URL}/api/generate_improvements`, {
+      const response = await fetch(`${API_URL}/api/generate_improvements`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -692,7 +692,7 @@ const CriteriaSidebar = ({
       
       // IMPORTANT: Call the API directly with the current feedback
       // This ensures new improvements are generated based on current feedback
-      const response = await fetch(`${API_BASE_URL}/api/generate_improvements`, {
+      const response = await fetch(`${API_URL}/api/generate_improvements`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

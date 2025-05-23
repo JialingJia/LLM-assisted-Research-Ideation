@@ -31,7 +31,7 @@ import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import AddIcon from '@mui/icons-material/Add';
 
 // API URL
-// const API_BASE_URL = 'http://localhost:5000';
+// const API_URL = 'http://localhost:5000';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const ExpandableMessage = ({ message, type = "reflection", index, criteriaId, onFeedback, feedbackState }) => {
@@ -213,7 +213,7 @@ const EvaluationDrawer = ({
     setError(null);
     
     try {
-      const response = await fetch(`${API_BASE_URL}/api/evaluate`, {
+      const response = await fetch(`${API_URL}/api/evaluate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -287,7 +287,7 @@ const EvaluationDrawer = ({
     setError(null);
     
     try {
-      const response = await fetch(`${API_BASE_URL}/api/generate_more_reflections`, {
+      const response = await fetch(`${API_URL}/api/generate_more_reflections`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

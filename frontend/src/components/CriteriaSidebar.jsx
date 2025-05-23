@@ -20,7 +20,7 @@ import { trackResearchRegeneration } from './analytics';
 
 // API URL
 // const API_BASE_URL = 'http://localhost:5000';
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const DEFAULT_CRITERIA = [
   { 

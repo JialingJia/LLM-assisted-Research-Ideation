@@ -1,1 +1,1 @@
-web: gunicorn app:app
+web: gunicorn --timeout 120 --keep-alive 5 --max-requests 1000 app:app

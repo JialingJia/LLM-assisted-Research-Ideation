@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Typography,
   Box,
@@ -15,6 +15,8 @@ import {
 } from '@mui/joy';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { trackSearchQuery } from './analytics';
 
 const SearchResultsDrawer = ({ 
@@ -33,6 +35,9 @@ const SearchResultsDrawer = ({
   synthesizing,
   selectedResearchIdea
 }) => {
+  // State to track if the selected papers section is expanded
+  const [isExpanded, setIsExpanded] = useState(false);
+
   // Handle link click to prevent paper selection
   const handleLinkClick = (e) => {
     e.stopPropagation(); // Prevent the click from triggering the parent onClick
@@ -44,6 +49,11 @@ const SearchResultsDrawer = ({
       trackSearchQuery();
       onSearch(searchQuery);
     }
+  };
+
+  // Toggle the expanded state of selected papers section
+  const toggleExpanded = () => {
+    setIsExpanded(!isExpanded);
   };
 
   return (
@@ -110,71 +120,96 @@ const SearchResultsDrawer = ({
         </Typography>
       </Box>
       
-      {/* Selected Papers Section */}
+      {/* Selected Papers Section - Now Collapsible */}
       <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-        <Typography level="title-sm" sx={{ mb: 1 }}>
-          Selected papers ({selectedPapers.length})
-        </Typography>
-        
-        {selectedPapers.length > 0 ? (
-          <Box 
-            sx={{ 
-              maxHeight: '150px', 
-              overflow: 'auto',
-              mb: 2,
-              border: '1px solid',
-              borderColor: 'primary.200',
-              borderRadius: 'sm',
-              p: 1,
-              bgcolor: 'primary.50'
-            }}
+        {/* Clickable header for expanding/collapsing */}
+        <Box 
+          sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'space-between',
+            cursor: 'pointer',
+            mb: 1
+          }}
+          onClick={toggleExpanded}
+        >
+          <Typography level="title-sm">
+            Selected papers ({selectedPapers.length})
+          </Typography>
+          <IconButton 
+            size="sm" 
+            variant="plain" 
+            color="neutral"
+            sx={{ ml: 1 }}
           >
-            {selectedPapers.map((paper, index) => (
+            {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          </IconButton>
+        </Box>
+        
+        {/* Collapsible content */}
+        {isExpanded && (
+          <>
+            {selectedPapers.length > 0 ? (
               <Box 
-                key={index} 
                 sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  mb: index < selectedPapers.length - 1 ? 1 : 0,
-                  pb: index < selectedPapers.length - 1 ? 1 : 0,
-                  borderBottom: index < selectedPapers.length - 1 ? '1px solid' : 'none',
-                  borderColor: 'primary.100'
+                  maxHeight: '150px', 
+                  overflow: 'auto',
+                  mb: 2,
+                  border: '1px solid',
+                  borderColor: 'primary.200',
+                  borderRadius: 'sm',
+                  p: 1,
+                  bgcolor: 'primary.50'
                 }}
               >
-                <Typography level="body-sm" sx={{ flex: 1 }}>
-                  {paper.Title}
-                  {paper.URL && (
-                    <Link 
-                      href={paper.URL} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      size="sm"
-                      sx={{ ml: 1 }}
-                      onClick={handleLinkClick}
+                {selectedPapers.map((paper, index) => (
+                  <Box 
+                    key={index} 
+                    sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      mb: index < selectedPapers.length - 1 ? 1 : 0,
+                      pb: index < selectedPapers.length - 1 ? 1 : 0,
+                      borderBottom: index < selectedPapers.length - 1 ? '1px solid' : 'none',
+                      borderColor: 'primary.100'
+                    }}
+                  >
+                    <Typography level="body-sm" sx={{ flex: 1 }}>
+                      {paper.Title}
+                      {paper.URL && (
+                        <Link 
+                          href={paper.URL} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          size="sm"
+                          sx={{ ml: 1 }}
+                          onClick={handleLinkClick}
+                        >
+                          [PDF]
+                        </Link>
+                      )}
+                    </Typography>
+                    <Button 
+                      size="sm" 
+                      variant="plain" 
+                      color="danger" 
+                      onClick={() => onTogglePaper(paper)}
+                      sx={{ p: '2px 4px', minWidth: 'auto' }}
                     >
-                      [PDF]
-                    </Link>
-                  )}
-                </Typography>
-                <Button 
-                  size="sm" 
-                  variant="plain" 
-                  color="danger" 
-                  onClick={() => onTogglePaper(paper)}
-                  sx={{ p: '2px 4px', minWidth: 'auto' }}
-                >
-                  ✕
-                </Button>
+                      ✕
+                    </Button>
+                  </Box>
+                ))}
               </Box>
-            ))}
-          </Box>
-        ) : (
-          <Typography level="body-sm" sx={{ mb: 2, color: 'text.secondary' }}>
-            No papers selected. Search and select papers to begin.
-          </Typography>
+            ) : (
+              <Typography level="body-sm" sx={{ mb: 2, color: 'text.secondary' }}>
+                No papers selected. Search and select papers to begin.
+              </Typography>
+            )}
+          </>
         )}
         
-        {/* Action Button */}
+        {/* Action Button - Always visible */}
         <Button 
           size="sm" 
           variant="solid" 

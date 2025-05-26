@@ -370,7 +370,7 @@ class ImprovedResearchRAGSystem:
             1. Do not simply append information at the end - weave it throughout your answer where relevant.
             2. You MUST use EXACTLY this citation format: [CITATION: base_citation_id] - for example [CITATION: Smith2020TheoryArti]
             3. Use a separate citation bracket for each source - DO NOT combine multiple citations in one bracket.
-                Correct: [CITATION: Smith2020TheoryArti] and [CITATION: Jones2021Analysis]
+                Correct: [CITATION: Smith2020TheoryArti], [CITATION: Jones2021Analysis]
                 Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
             4. DO NOT use numeric citations like [1], [2], etc. 
             5. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").

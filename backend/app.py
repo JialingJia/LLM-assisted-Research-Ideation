@@ -57,9 +57,6 @@ def serve_react(path):
 # Configure CORS properly
 # CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
 #                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
-
-# CORS(app, origins=[os.environ.get("FRONTEND_URL", "http://localhost:5173")])
-# CORS(app, origins="*", supports_credentials=True)
 CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
 # Add a debug route to check if server is running
@@ -149,7 +146,7 @@ def debug_vector_store():
             'message': str(e)
         }), 500
 
-def generate_research_ideas(topics, num_ideas=3, model_name="gpt-4.1-nano", temperature=0.5):
+def generate_research_ideas(topics, num_ideas=3, model_name="gpt-4o-mini", temperature=0.5):
     """
     Generate research ideas that combine multiple topics.
     
@@ -170,9 +167,9 @@ def generate_research_ideas(topics, num_ideas=3, model_name="gpt-4.1-nano", temp
     
     # Create a prompt template
     template = """
-    Generate {num_ideas} unique and innovative research directions that combine the areas of {topic}.
+    Generate {num_ideas} unique and innovative research directions based on the {topic}.
     IMPORTANT: 
-    1. Each idea should point to a different research direction that integrates these topics.
+    1. Each idea should point to a different research direction based on user's original idea.
     2. Be creative and think about unexplored angles where these fields intersect.
     3. Each idea should be a single sentence without any punctuation.
     
@@ -312,20 +309,20 @@ def deduplicate_and_sort_papers(results):
     # Convert back to list
     deduplicated_results = list(unique_papers.values())
     
-    # Sort by year in descending order (newest first)
-    # For papers with same year, sort by citations in descending order
-    sorted_results = sorted(
-        deduplicated_results,
-        key=lambda p: (
-            # Try to convert year to int, default to 0 if not possible
-            int(p.get('Year', 0)) if str(p.get('Year', '')).isdigit() else 0,
-            # Use citation count as secondary sort key
-            int(p.get('Citations', 0)) if str(p.get('Citations', '')).isdigit() else 0
-        ),
-        reverse=True  # Descending order (newest and most cited first)
-    )
+    # # Sort by year in descending order (newest first)
+    # # For papers with same year, sort by citations in descending order
+    # sorted_results = sorted(
+    #     deduplicated_results,
+    #     key=lambda p: (
+    #         # Try to convert year to int, default to 0 if not possible
+    #         int(p.get('Year', 0)) if str(p.get('Year', '')).isdigit() else 0,
+    #         # Use citation count as secondary sort key
+    #         int(p.get('Citations', 0)) if str(p.get('Citations', '')).isdigit() else 0
+    #     ),
+    #     reverse=True  # Descending order (newest and most cited first)
+    # )
     
-    return sorted_results
+    return deduplicated_results
 
 def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
     """

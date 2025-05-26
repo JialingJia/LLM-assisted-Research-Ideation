@@ -889,7 +889,7 @@ function App() {
         setResearchIdeas(data.ideas);
         setCombinedTopic(data.combined_topic);
       } else {
-        setError(data.message || 'Failed to generate seed ideas');
+        setError(data.message || 'Failed to generate');
       }
     } catch (err) {
       setError('Error connecting to the server. Please try again.');
@@ -1268,7 +1268,7 @@ function App() {
                 disabled={isLoading || isPipelineRunning || !featureFlags.allowGenerateIdeas}
                 startDecorator={isLoading ? <CircularProgress size="sm" /> : null}
               >
-                {isLoading ? 'Generating...' : 'Generate seed ideas'}
+                {isLoading ? 'Generating...' : 'Brainstorm alternative directions'}
               </Button>
               <Box sx={{ flexGrow: 1 }} />
             </Stack>

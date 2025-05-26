@@ -30,7 +30,7 @@ CITATION FORMAT INSTRUCTIONS:
 1. You MUST cite sources using ONLY this format: [CITATION: base_citation_id]
    Example: [CITATION: Smith2020TheoryArti]
 2. Use a separate citation bracket for each source - DO NOT combine multiple citations in one bracket.
-   Correct: [CITATION: Smith2020TheoryArti] and [CITATION: Jones2021Analysis]
+   Correct: [CITATION: Smith2020TheoryArti], [CITATION: Jones2021Analysis]
    Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
 3. DO NOT use numeric citations like [1], [2], etc.
 4. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").
@@ -71,7 +71,7 @@ CITATION FORMAT INSTRUCTIONS:
 1. You MUST cite sources using ONLY this format: [CITATION: base_citation_id].
    Example: [CITATION: Smith2020TheoryArti]
 2. Use a separate citation bracket for each source - DO NOT combine multiple citations in one bracket.
-   Correct: [CITATION: Smith2020TheoryArti] and [CITATION: Jones2021Analysis]
+   Correct: [CITATION: Smith2020TheoryArti], [CITATION: Jones2021Analysis]
    Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
 3. DO NOT use numeric citations like [1], [2], etc.
 4. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").
@@ -106,13 +106,13 @@ Research Questions:
 INSTRUCTIONS: 
 1. Use ONLY information from the provided context to design an appropriate research approach.
 2. Don't repeat Literature and Research Questions.
-5. If previous version and suggested improvement are provided, create an improved version.
+3. If previous version and suggested improvement are provided, create an improved version.
 
 CITATION FORMAT INSTRUCTIONS:
 1. You MUST cite sources using ONLY this format: [CITATION: base_citation_id]
    Example: [CITATION: Smith2020TheoryArti]
 2. Use a separate citation bracket for each source - DO NOT combine multiple citations in one bracket.
-   Correct: [CITATION: Smith2020TheoryArti] and [CITATION: Jones2021Analysis]
+   Correct: [CITATION: Smith2020TheoryArti], [CITATION: Jones2021Analysis]
    Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
 3. DO NOT use numeric citations like [1], [2], etc.
 4. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").

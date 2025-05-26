@@ -12,7 +12,7 @@ export default defineConfig(({ command }) => {
     config.server = {
       proxy: {
         '/api': {
-          target: 'http://localhost:5000',
+          target: 'https://llm-assisted-ri-backend.up.railway.app',
           changeOrigin: true,
         },
       },

@@ -4,14 +4,14 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ command }) => {
   const config = {
     plugins: [react()],
-      envDir:'../'
   };
   
   if (command === 'serve') {
+    // Development mode only
     config.server = {
       proxy: {
         '/api': {
-          target: 'https://llm-assisted-ri.up.railway.app/',
+          target: 'http://localhost:5000',
           changeOrigin: true,
         },
       },

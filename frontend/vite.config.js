@@ -8,11 +8,10 @@ export default defineConfig(({ command }) => {
   };
   
   if (command === 'serve') {
-    // Development mode only
     config.server = {
       proxy: {
         '/api': {
-          target: 'http://localhost:5000',
+          target: 'https://llm-assisted-ri-backend.up.railway.app',
           changeOrigin: true,
         },
       },

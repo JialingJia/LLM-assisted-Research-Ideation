@@ -240,8 +240,12 @@ const SynthesisEditor = ({
     }
     
     // For loading states without API updates, show empty
+    // if ((processing || synthesizing) && !internalIsApiUpdate) {
+    //   return '';
+    // }
+
     if ((processing || synthesizing) && !internalIsApiUpdate) {
-      return '';
+      return synthesis || editableSynthesis || '';
     }
     
     // When editing, use the editableSynthesis

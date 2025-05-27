@@ -31,7 +31,7 @@ const StudyPlan = ({
   onCreateSnapshot = null
 }) => {
   // Simplified state management - focus on the content being edited
-  const [localSynthesis, setLocalSynthesis] = useState('');
+  const [localSynthesis, setLocalSynthesis] = useState(synthesis);
   const [editableSynthesis, setEditableSynthesis] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [synthesizing, setSynthesizing] = useState(false);
@@ -40,7 +40,11 @@ const StudyPlan = ({
 
   // Track API updates
   const [isApiUpdate, setIsApiUpdate] = useState(false);
-  const prevSynthesisRef = useRef(synthesis);
+  const prevSynthesisRef = useRef({
+    synthesis,
+    isProcessing,
+    synthesizing
+  });
 
   // Clean up the study plan text
   const cleanedSynthesis = React.useMemo(() => {
@@ -68,25 +72,55 @@ const StudyPlan = ({
   }, [synthesis]);
 
   // Update local content when synthesis prop changes (e.g., from API)
+  // useEffect(() => {
+  //   // Check if this is an API update or initial load
+  //   if (synthesis !== prevSynthesisRef.current) {
+  //     console.log("Synthesis updated from props:", {
+  //       prevSynthesis: prevSynthesisRef.current?.length,
+  //       newSynthesis: synthesis?.length
+  //     });
+      
+  //     // Flag as API update
+  //     setIsApiUpdate(true);
+      
+  //     // Update both local states to ensure consistency
+  //     setLocalSynthesis(cleanedSynthesis);
+  //     setEditableSynthesis(cleanedSynthesis);
+      
+  //     // Update ref to track future changes
+  //     prevSynthesisRef.current = synthesis;
+  //   }
+  // }, [synthesis, cleanedSynthesis]);
+
   useEffect(() => {
-    // Check if this is an API update or initial load
-    if (synthesis !== prevSynthesisRef.current) {
-      console.log("Synthesis updated from props:", {
-        prevSynthesis: prevSynthesisRef.current?.length,
+    const prevState = prevSynthesisRef.current;
+    
+    // Detect API updates: content changed during/after processing/synthesizing
+    if (synthesis !== prevState.synthesis) {
+      console.log("Detected API update for research goals:", {
+        prevSynthesis: prevState.synthesis?.length,
         newSynthesis: synthesis?.length
       });
       
       // Flag as API update
       setIsApiUpdate(true);
       
-      // Update both local states to ensure consistency
+      // Update editable synthesis
       setLocalSynthesis(cleanedSynthesis);
       setEditableSynthesis(cleanedSynthesis);
       
-      // Update ref to track future changes
-      prevSynthesisRef.current = synthesis;
+    } else {
+      // For regular updates, just update the reference
+      setIsApiUpdate(false);
     }
-  }, [synthesis, cleanedSynthesis]);
+    
+    // Update reference
+    prevSynthesisRef.current = {
+      synthesis,
+      isProcessing,
+      synthesizing
+    };
+  }, [synthesis, isProcessing, synthesizing, cleanedSynthesis]);
 
   // Handler for study plan revision using API
   const handleReviseStudyPlan = React.useCallback(async (instruction) => {
@@ -176,9 +210,9 @@ const StudyPlan = ({
       setError(err.message || 'An error occurred while revising study plan');
     } finally {
       setSynthesizing(false);
-      // setTimeout(() => {
-      //   setIsApiUpdate(false);
-      // }, 500);
+      setTimeout(() => {
+        setIsApiUpdate(false);
+      }, 500);
     }
   }, [confirmedResearchIdea, literatureSynthesis, researchGoals, onUpdateReferences, onSaveContent]);
 
@@ -205,12 +239,20 @@ const StudyPlan = ({
 
   // Get content to display based on state
   const getContentToDisplay = () => {
-    // For loading states, show empty content
+
     if (isProcessing || synthesizing) {
+      if (isApiUpdate && synthesis) {
+        return synthesis;
+      }
+      
+      if (editableSynthesis || localSynthesis || cleanedSynthesis) {
+        return editableSynthesis || localSynthesis || cleanedSynthesis;
+      }
+      
       return '';
     }
     
-    // When in doubt, prefer editableSynthesis to ensure continuity while editing
+    // Otherwise, show the editable content
     return editableSynthesis || localSynthesis || cleanedSynthesis || '';
   };
 

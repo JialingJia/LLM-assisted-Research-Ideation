@@ -193,9 +193,9 @@ const ResearchGoals = ({
       setError(err.message || 'An error occurred while revising research goals');
     } finally {
       setSynthesizing(false);
-      // setTimeout(() => {
-      //   setIsApiUpdate(false);
-      // }, 500);
+      setTimeout(() => {
+        setIsApiUpdate(false);
+      }, 500);
     }
   });
 
@@ -222,8 +222,16 @@ const ResearchGoals = ({
 
   // Function to get content to display based on state
   const getContentToDisplay = () => {
-    // For loading states, show empty content
+
     if (isProcessing || synthesizing) {
+      if (isApiUpdate && synthesis) {
+        return synthesis;
+      }
+      
+      if (editableSynthesis || localSynthesis || cleanedSynthesis) {
+        return editableSynthesis || localSynthesis || cleanedSynthesis;
+      }
+      
       return '';
     }
     

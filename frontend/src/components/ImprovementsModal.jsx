@@ -121,23 +121,6 @@ const ImprovementsModal = ({
             </>
           )}
         </Typography>
-
-        {/* Whether to generate a complete new idea */}
-        <Box sx={{ mb: 3 }}>
-          <FormControl>
-            <FormLabel id="generate-new-idea-label">Generate a complete new idea?</FormLabel>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Checkbox
-                checked={generateNewIdea}
-                onChange={(e) => setGenerateNewIdea(e.target.checked)}
-                id="generate-new-idea"
-              />
-              <Typography level="body-sm">
-                Yes, generate a new and improved research idea. If not selected, we will retain the previous idea and focus only on refining its details.
-              </Typography>
-            </Box>
-          </FormControl>
-        </Box>
         
         {/* Refine error message if any */}
         {error && (
@@ -278,6 +261,23 @@ const ImprovementsModal = ({
             )}
           </Box>
         )}
+
+        {/* Whether to generate a complete new idea */}
+        <Box sx={{ mb: 3 }}>
+          <FormControl>
+            <FormLabel id="generate-new-idea-label">Generate a new research idea?</FormLabel>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Checkbox
+                checked={generateNewIdea}
+                onChange={(e) => setGenerateNewIdea(e.target.checked)}
+                id="generate-new-idea"
+              />
+              <Typography level="body-sm">
+                If selected, the system will create a new research idea based on your selected improvements. If not selected, the system will retain the previous idea, only revising the corresponding content.
+              </Typography>
+            </Box>
+          </FormControl>
+        </Box>
         
         <Divider sx={{ my: 2 }} />
         

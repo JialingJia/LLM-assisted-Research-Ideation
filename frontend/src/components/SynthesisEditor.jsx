@@ -70,11 +70,23 @@ const SynthesisEditor = ({
   // Flag to identify API updates vs user edits
   const [internalIsApiUpdate, setInternalIsApiUpdate] = useState(false);
 
+  // Track previous state for detecting API updates
+  const prevStateRef = useRef({
+    synthesis,
+    processing,
+    synthesizing
+  });
+
+  // Determine which state to use (external or internal)
+  const editableSynthesis = externalEditableSynthesis !== undefined ? 
+    externalEditableSynthesis : internalEditableSynthesis;
+  const setEditableSynthesis = externalSetEditableSynthesis || setInternalEditableSynthesis;
+
   useEffect(() => {
     console.log("isEdited changed to:", isEdited);
   }, [isEdited]);
   
-  // Add this new effect to sync the parent's isApiUpdate prop with internal state
+  // Sync the parent's isApiUpdate prop with internal state
   useEffect(() => {
     console.log("Parent isApiUpdate changed:", isApiUpdate);
     if (isApiUpdate) {
@@ -90,18 +102,6 @@ const SynthesisEditor = ({
       }, 600);
     }
   }, [isApiUpdate]);
-
-  // Track previous state for detecting API updates
-  const prevStateRef = useRef({
-    synthesis,
-    processing,
-    synthesizing
-  });
-
-  // Determine which state to use (external or internal)
-  const editableSynthesis = externalEditableSynthesis !== undefined ? 
-    externalEditableSynthesis : internalEditableSynthesis;
-  const setEditableSynthesis = externalSetEditableSynthesis || setInternalEditableSynthesis;
 
   // Update internal state when synthesis changes from props
   // useEffect(() => {

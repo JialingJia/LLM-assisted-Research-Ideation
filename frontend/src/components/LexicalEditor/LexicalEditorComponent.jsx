@@ -204,7 +204,7 @@ const LexicalEditorComponent = ({
             setEditorState(prev => ({ ...prev, isFocused: true }));
           }
         }
-      }, 1000); // Longer delay to allow API rendering to complete
+      }, 0); // Longer delay to allow API rendering to complete
       
       return () => clearTimeout(timer);
     }

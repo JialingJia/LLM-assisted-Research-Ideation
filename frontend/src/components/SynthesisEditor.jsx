@@ -104,42 +104,42 @@ const SynthesisEditor = ({
   const setEditableSynthesis = externalSetEditableSynthesis || setInternalEditableSynthesis;
 
   // Update internal state when synthesis changes from props
-  useEffect(() => {
-    const prevState = prevStateRef.current;
+  // useEffect(() => {
+  //   const prevState = prevStateRef.current;
     
-    if (synthesis !== prevState.synthesis && (internalIsApiUpdate || !isEdited)) {
-      console.log("Detected API update:", {
-        prevSynthesis: prevState.synthesis?.length,
-        newSynthesis: synthesis?.length,
-        processing,
-        synthesizing
-      });
+  //   if (synthesis !== prevState.synthesis && (internalIsApiUpdate || !isEdited)) {
+  //     console.log("Detected API update:", {
+  //       prevSynthesis: prevState.synthesis?.length,
+  //       newSynthesis: synthesis?.length,
+  //       processing,
+  //       synthesizing
+  //     });
       
-      // Flag as API update
-      setInternalIsApiUpdate(true);
-      console.log("APiUpdate:", internalIsApiUpdate);
+  //     // Flag as API update
+  //     setInternalIsApiUpdate(true);
+  //     console.log("APiUpdate:", internalIsApiUpdate);
       
-      // Update editable synthesis
-      setEditableSynthesis(synthesis);
-      setInternalEditableSynthesis(synthesis);
+  //     // Update editable synthesis
+  //     setEditableSynthesis(synthesis);
+  //     setInternalEditableSynthesis(synthesis);
       
-      // Reset edited flag since we have new content
-      setIsEdited(false);
-    } else {
-      // For regular updates, just update the reference
-      setInternalIsApiUpdate(false);
-      // setIsEdited(false);
-      // setEditableSynthesis(synthesis);
-      // setInternalEditableSynthesis(synthesis);
-    }
+  //     // Reset edited flag since we have new content
+  //     setIsEdited(false);
+  //   } else {
+  //     // For regular updates, just update the reference
+  //     setInternalIsApiUpdate(false);
+  //     // setIsEdited(false);
+  //     // setEditableSynthesis(synthesis);
+  //     // setInternalEditableSynthesis(synthesis);
+  //   }
     
-    // Update reference
-    prevStateRef.current = {
-      synthesis,
-      processing,
-      synthesizing
-    };
-  }, [synthesis, processing, synthesizing, setEditableSynthesis, internalIsApiUpdate, isEdited]);
+  //   // Update reference
+  //   prevStateRef.current = {
+  //     synthesis,
+  //     processing,
+  //     synthesizing
+  //   };
+  // }, [synthesis, processing, synthesizing, setEditableSynthesis, internalIsApiUpdate, isEdited]);
 
   // Handle content changes in editor (without autosave)
   const handleEditorChange = (newContent) => {

@@ -167,7 +167,7 @@ const LexicalEditorComponent = ({
   useEffect(() => {
     // Skip focusing if content is still loading from API
     if (autoFocus && !isLoading) {
-      // Wait longer than 100ms to ensure content is fully rendered
+      // Wait longer than 1000ms to ensure content is fully rendered
       const timer = setTimeout(() => {
         if (editorRef.current) {
           const contentEditableElement = editorRef.current.querySelector('[contenteditable="true"]');
@@ -204,7 +204,7 @@ const LexicalEditorComponent = ({
             setEditorState(prev => ({ ...prev, isFocused: true }));
           }
         }
-      }, 300); // Longer delay to allow API rendering to complete
+      }, 1000); // Longer delay to allow API rendering to complete
       
       return () => clearTimeout(timer);
     }

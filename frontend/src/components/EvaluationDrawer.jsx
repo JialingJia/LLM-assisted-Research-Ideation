@@ -30,6 +30,9 @@ import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
 import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import AddIcon from '@mui/icons-material/Add';
 
+import { trackEvaluationFeedback } from './analytics';
+import { trackGenerateMoreReflections } from './analytics';
+
 // API URL
 // const API_URL = 'http://localhost:5000';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
@@ -182,6 +185,7 @@ const EvaluationDrawer = ({
 
   // Handle feedback
   const handleFeedback = (criteriaId, reflectionId, text, feedbackType) => {
+    trackEvaluationFeedback();
     setFeedbackData(prev => {
       // Create a new state object
       const newState = { ...prev };
@@ -283,6 +287,7 @@ const EvaluationDrawer = ({
     // Get existing reflections for this criterion
     const existingReflections = evaluationResults[criterionId]?.reflections || [];
     
+    trackGenerateMoreReflections();
     setIsGeneratingMore(true);
     setError(null);
     

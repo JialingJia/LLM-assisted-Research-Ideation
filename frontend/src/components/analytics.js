@@ -11,6 +11,9 @@ const initAnalytics = (currentVariant = 'FULL') => {
     researchRegenerationCount: 0,
     pipelineRunCount: 0,
     llmInstructionCount: 0,
+    evaluationFeedbackCount: 0,
+    generateMoreReflectionsCount: 0,
+    customImprovementsCount: 0,
     startDate: new Date().toISOString(),
     // Track which variant is being used
     currentVariant: currentVariant
@@ -51,6 +54,9 @@ export const trackEditorSave = () => incrementMetric('editorSaveCount');
 export const trackResearchRegeneration = () => incrementMetric('researchRegenerationCount');
 export const trackPipelineRun = () => incrementMetric('pipelineRunCount');
 export const trackLLMInstruction = () => incrementMetric('llmInstructionCount'); 
+export const trackEvaluationFeedback = () => incrementMetric('evaluationFeedbackCount');
+export const trackGenerateMoreReflections = () => incrementMetric('generateMoreReflectionsCount');
+export const trackCustomImprovement = () => incrementMetric('customImprovementsCount');
 
 // Get analytics summary and reset
 export const getAnalyticsSummaryAndReset = (currentVariant) => {
@@ -75,6 +81,9 @@ export const getAnalyticsSummaryAndReset = (currentVariant) => {
 * **Editor content saves:** ${analytics.editorSaveCount}
 * **Research regenerations:** ${analytics.researchRegenerationCount}
 * **Research pipeline runs:** ${analytics.pipelineRunCount}
+* **Evaluation feedback actions:** ${analytics.evaluationFeedbackCount}
+* **More reflections requested:** ${analytics.generateMoreReflectionsCount}
+* **Custom improvements added:** ${analytics.customImprovementsCount}
 `;
 
   // Reset for next cycle, maintaining the current variant

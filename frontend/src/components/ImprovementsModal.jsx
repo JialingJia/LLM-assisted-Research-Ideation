@@ -23,6 +23,8 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Tooltip from '@mui/joy/Tooltip';
 
+import { trackCustomImprovement } from './analytics';
+
 const ImprovementsModal = ({
   open,
   onClose,
@@ -33,6 +35,7 @@ const ImprovementsModal = ({
   selectedImprovements,
   customImprovement,
   customImprovements,
+  setCustomImprovement,
   generateNewIdea,
   setGenerateNewIdea,
   handleAddCustomImprovement,
@@ -138,7 +141,7 @@ const ImprovementsModal = ({
         
         {/* LLM-suggested improvements section */}
         {allowSuggestedImprovements && (
-          <Box sx={{ mb: 3 }}>
+          <Box sx={{ mb: 1 }}>
             <Typography level="title-sm" sx={{ mb: 1 }}>
               {autoSelectAllImprovements ? "Suggested Improvements" : "LLM-Suggested Improvements"}
             </Typography>
@@ -200,7 +203,7 @@ const ImprovementsModal = ({
         
         {/* Custom improvements section */}
         {allowCustomImprovements && (
-          <Box sx={{ mb: 3 }}>
+          <Box sx={{ mb: 0 }}>
             <Typography level="title-sm" sx={{ mb: 1 }}>
               Custom Improvements
             </Typography>
@@ -263,7 +266,7 @@ const ImprovementsModal = ({
         )}
 
         {/* Whether to generate a complete new idea */}
-        <Box sx={{ mb: 3 }}>
+        <Box sx={{ mb: 0 }}>
           <FormControl>
             <FormLabel id="generate-new-idea-label">Generate a new research idea?</FormLabel>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

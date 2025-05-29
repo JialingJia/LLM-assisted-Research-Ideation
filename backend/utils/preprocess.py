@@ -518,6 +518,20 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         print(f"• Total papers processed (including previous runs): {summary['papers_processed']}")
         print(f"• Total chunks: {summary['total_documents']}")
         print(f"• Summary saved to: {summary_path}")
+        
+    # Return new processed data message to frontend
+    # new_document_titles = []
+    # for pdf_path in new_or_modified_pdfs:
+    #     metadata = load_metadata_for_pdf(pdf_path)
+    #     title = metadata.get('title', os.path.basename(pdf_path))
+    #     new_document_titles.append(title)
+    
+    # processed_message = {
+    #     "total_new_documents": len(new_or_modified_pdfs),
+    #     "new_documents_title": new_document_titles,
+    #     "chunk_count": len(all_documents),
+    #     "output_directory": output_dir
+    # }
     
     return all_documents
 

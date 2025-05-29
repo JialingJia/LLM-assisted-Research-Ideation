@@ -18,6 +18,8 @@ import EvaluationDrawer from './EvaluationDrawer';
 import ImprovementsModal from './ImprovementsModal';
 import { trackResearchRegeneration } from './analytics';
 
+import { trackCustomImprovement } from './analytics';
+
 // API URL
 // const API_URL = 'http://localhost:5000';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
@@ -534,6 +536,8 @@ const CriteriaSidebar = ({
   // Add a custom improvement
   const handleAddCustomImprovement = () => {
     if (!customImprovement.trim()) return;
+
+    trackCustomImprovement();
     
     const newImprovement = {
       id: `custom-${Date.now()}`,
@@ -771,6 +775,7 @@ const CriteriaSidebar = ({
     selectedImprovements,
     customImprovement,
     customImprovements,
+    setCustomImprovement,
     generateNewIdea,
     setGenerateNewIdea,
     handleAddCustomImprovement,
@@ -930,7 +935,7 @@ const CriteriaSidebar = ({
           startDecorator={isDirectRefinementLoading ? <CircularProgress size="sm" /> : <RefreshIcon />}
         >
           {isDirectRefinementLoading ? 'Analyzing Research...' : 
-            (allowEvaluationStep ? "Use LLM for Evaluation" : "Revise Proposal based on LLM suggestions")}
+            (allowEvaluationStep ? "Use LLM for Evaluation and Revision" : "Revise Proposal based on LLM suggestions")}
         </Button>
       </Box>
       

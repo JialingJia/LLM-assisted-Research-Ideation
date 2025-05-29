@@ -20,7 +20,8 @@ const SelectionSidebar = ({
   references = '',
   selectedQuestions = [],
   researchGoals = '',
-  studyPlan = ''
+  studyPlan = '',
+  currentVariant = 'FULL'
 }) => {
   // State for controlling global expansion
   const [isExpanded, setIsExpanded] = useState(true);
@@ -91,7 +92,7 @@ const SelectionSidebar = ({
 
     trackDownload();
 
-    const analyticsSection = getAnalyticsSummaryAndReset(selectedResearchIdea || combinedTopic || confirmedResearchIdea || "");
+    const analyticsSection = getAnalyticsSummaryAndReset(currentVariant);
 
     const markdownContent = `# Research Pipeline Report
 

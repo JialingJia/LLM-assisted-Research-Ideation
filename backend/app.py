@@ -461,16 +461,28 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
         else:
             print(f"ℹ️ No new chunks to add to vector store")
         
-        # SIMPLIFIED STATUS MESSAGE
+        # Prepare response
         if new_papers_count > 0:
             message = f"Added {new_papers_count} new papers"
         else:
             message = "The most recent relevant papers have been incorporated in the database"
             
+        processed_papers_info = []
+        for i, paper in enumerate(selected_papers):
+            if not paper.get('URL'):
+                print(f"Skipping paper {i+1}/{len(selected_papers)}: No URL provided")
+                continue
+            
+            processed_papers_info.append({
+                'title': paper.get('Title', f'Unknown_Paper_{i}'),
+                'authors': paper.get('Authors', ''),
+                'years': paper.get('Year', '')
+            })
+            
         return {
             'message': message,
-            'found_papers': len(selected_papers),
-            'new_papers': new_papers_count,
+            'found_papers': new_papers_count,
+            'new_papers': processed_papers_info,
             'new_chunks': new_chunks_count
         }
         
@@ -769,7 +781,6 @@ def generate_plan():
         
 # Modified /api/evaluate route in app.py
 @app.route('/api/evaluate', methods=['POST'])
-
 def evaluate_research():
     data = request.json
     research_data = data.get('researchData', {})
@@ -805,8 +816,8 @@ def evaluate_research():
         model = ChatAnthropic(
             model="claude-3-5-sonnet-20240620",
             anthropic_api_key=api_key,
-            temperature=0.3,
-            max_tokens=8000
+            temperature=0.7,
+            max_tokens=4000
         )
         
         # Set up a JSON output parser
@@ -838,8 +849,8 @@ def evaluate_research():
             For each criterion, provide one critical reflections:
             
             Important instructions:
-            1. Provide short and concise analysis of the research proposal based on the criterion
-            2. Elaborate the pros and cons in the reflection
+            1. Provide a brief and concise analysis of the research proposal based on the criterion
+            2. Include both strengths and limitations
             
             Return your evaluation as a JSON object with the following structure:
             {{

@@ -949,15 +949,21 @@ function App() {
 
         // NEW: Show auto-search results if available
         if (data.auto_search_info) {
-          const info = data.auto_search_info;
+          const autoSearchInfo = data.auto_search_info;
           
-          // Use the pre-formatted message directly
-          setProcessingStatus(`Auto-search: ${info.message}`);
+          if (autoSearchInfo.found_papers > 0) {
+            const paperTitles = autoSearchInfo.new_papers
+              .map(p => `${p.title} (${p.years})`)
+              .join('; ');
+            setProcessingStatus(`✅ Auto-added ${autoSearchInfo.found_papers} recent papers: ${paperTitles}`);
+          } else {
+            setProcessingStatus(`ℹ️ Auto-search completed: ${autoSearchInfo.message}`);
+          }
           
           // Show the message for a few seconds - longer if papers were added
           setTimeout(() => {
             setProcessingStatus(null);
-          }, info.new_papers > 0 ? 8000 : 4000);
+          }, autoSearchInfo.found_papers > 0 ? 8000 : 4000);
         }     
         
         // Step 1: Extract references and reference IDs
@@ -1073,16 +1079,22 @@ function App() {
 
         // NEW: Show auto-search results if available
         if (data.auto_search_info) {
-          const info = data.auto_search_info;
+          const autoSearchInfo = data.auto_search_info;
           
-          // Use the pre-formatted message directly
-          setProcessingStatus(`Auto-search: ${info.message}`);
+          if (autoSearchInfo.found_papers > 0) {
+            const paperTitles = autoSearchInfo.new_papers
+              .map(p => `${p.title} (${p.years})`)
+              .join('; ');
+            setProcessingStatus(`✅ Auto-added ${autoSearchInfo.found_papers} recent papers: ${paperTitles}`);
+          } else {
+            setProcessingStatus(`ℹ️ Auto-search completed: ${autoSearchInfo.message}`);
+          }
           
           // Show the message for a few seconds - longer if papers were added
           setTimeout(() => {
             setProcessingStatus(null);
-          }, info.new_papers > 0 ? 8000 : 4000);
-        }
+          }, autoSearchInfo.found_papers > 0 ? 8000 : 4000);
+        }   
         
         // Update research scope with the new research idea
         if (data.new_research_idea) {
@@ -1429,6 +1441,7 @@ function App() {
                     studyPlan={formattedContents.plan}
                     references={formattedContents.references}
                     selectedQuestions={selectedQuestions}
+                    currentVariant={currentVariant}
                   />
                 </Sheet>
               </Box>

@@ -21,7 +21,9 @@ import CriteriaSidebar from './components/CriteriaSidebar';
 import VariantSelector from './components/VariantSelector';
 import { VARIANTS, getFeatureFlagsForVariant } from './components/variants';
 import { trackSeedIdeas, trackPipelineRun } from './components/analytics';
+import IdeaIcon from '@mui/icons-material/TipsAndUpdates';
 import ComparisonModal from './components/ComparisonModal';
+import Logo from '../public/icon.svg'
 
 // Set backend API
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
@@ -1211,13 +1213,34 @@ function App() {
 
   return (
     <CssVarsProvider>
+        <Stack direction="row" spacing = {4} sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            mb: 0,
+            paddingTop:2,
+          }}>
+          <Box>
+            <Typography level="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <img src={Logo} alt="GrantSmith Logo" style={{ width: 40, height: 40 }} />
+              GrantSmith
+            </Typography>
+            <Typography level="body-mx" sx={{ mb: 0 }}>
+              An AI-powered assistant that helps researchers craft compelling grant proposals
+            </Typography>
+          </Box>
+          {/* Add Variant Selector at the right */}
+          <VariantSelector 
+            currentVariant={currentVariant}
+            onChange={handleVariantChange}
+          />
+        </Stack>
       <Box sx={{ 
         display: 'flex', 
         maxWidth: '1200px',
         minHeight: '100vh',
         width: '100%',
         bgcolor: '#f5f5f5',
-        p: 2,
         mx: 'auto',
       }}>
         {/* Main Content */}
@@ -1233,56 +1256,38 @@ function App() {
             flexShrink: 0,
             overflowY: 'auto',
           }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            mb: 3
-          }}>
-            <Typography level="h4">
-              LLM-assisted Research Ideation
-            </Typography>
-            
-            {/* Add Variant Selector at the right */}
-            <VariantSelector 
-              currentVariant={currentVariant}
-              onChange={handleVariantChange}
-            />
-          </Box>
-
           {/* Research Scope Section */}
           <Box sx={{ mb: 3 }}>
-            <Typography level="body-sm" sx={{ mb: 1 }}>
-              Research idea:
-            </Typography>
             <Textarea
-              placeholder="Enter your research scope here (e.g., 'automated fact-checking, human-centered AI')..."
+              placeholder="Enter your research idea here. If you are uncertain, type any interested research topics (e.g., automated fact-checking, human-centered AI) and click 'Generate Seed Ideas' button to help you create some."
               minRows={2}
               value={researchScope}
               onChange={(e) => setResearchScope(e.target.value)}
               sx={{ mb: 2, width: '100%' }}
             />
-            <Stack direction="row" spacing={1}>
-              <Button 
-                size="sm" 
-                color="success"
-                onClick={handleRunResearchPipeline}
-                disabled={isPipelineRunning || isLoading}
-                startDecorator={isPipelineRunning ? <CircularProgress size="sm" /> : null}
-              >
-                {isPipelineRunning ? 'Processing...' : 'Run Research Pipeline'}
-              </Button>
+            <Stack direction="row" spacing={2} sx={{
+              justifyContent: 'flex-start',
+              alignItems:'center',
+              }}>
               <Button 
                 size="sm" 
                 variant="outlined" 
                 color="primary"
                 onClick={handleGenerateIdeas}
                 disabled={isLoading || isPipelineRunning || !featureFlags.allowGenerateIdeas}
-                startDecorator={isLoading ? <CircularProgress size="sm" /> : null}
+                startDecorator={isLoading ? <CircularProgress size="sm" /> : <IdeaIcon />}
               >
-                {isLoading ? 'Generating...' : 'Brainstorm alternative directions'}
+                {isLoading ? 'Generating...' : 'Generate Seed Ideas'}
               </Button>
-              <Box sx={{ flexGrow: 1 }} />
+              <Button 
+                size="sm" 
+                color="primary"
+                onClick={handleRunResearchPipeline}
+                disabled={isPipelineRunning || isLoading}
+                startDecorator={isPipelineRunning ? <CircularProgress size="sm" /> : null}
+              >
+                {isPipelineRunning ? 'Processing...' : 'Run Research Pipeline'}
+              </Button>
             </Stack>
           </Box>
 

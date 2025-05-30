@@ -16,6 +16,7 @@ const THEME = {
     background: {
       paper: '#ffffff',
       popup: 'rgba(255, 255, 255, 0.98)',
+      toolbar: '#f9fafb',
     },
     
     focus: {
@@ -24,7 +25,16 @@ const THEME = {
     },
     hover: {
       primary: '#2563eb',
+      toolbar: '#e5e7eb',
     },
+    
+    // New toolbar-specific colors
+    toolbar: {
+      icon: 'rgba(17, 24, 39, 0.6)', // Slightly translucent for inactive
+      iconActive: '#111827',         // Solid for active
+      iconDisabled: 'rgba(17, 24, 39, 0.2)', // More translucent for disabled
+      // divider: '#e5e7eb',
+    }
   },
   
   spacing: {
@@ -151,24 +161,49 @@ const editorStyles = {
       fontSize: THEME.fonts.size.xs,
     },
   },
+}
   
-  placeholder: {
+// Function to dynamically get placeholder styles based on readOnly prop
+export const getPlaceholderStyle = (readOnly = false) => {
+  // Base placeholder styles
+  const baseStyles = {
     color: THEME.colors.text.placeholder,
     position: 'absolute',
-    top: THEME.spacing.md,
-    left: THEME.spacing.md,
     pointerEvents: 'none',
     fontSize: THEME.fonts.size.md,
     lineHeight: '1.5',
     fontFamily: 'inherit',
     padding: 0,
-    
-    [MEDIA_QUERIES.mobile]: {
-      top: THEME.spacing.sm,
-      left: THEME.spacing.sm,
-      fontSize: THEME.fonts.size.xs,
-    },
-  },
+  };
+  
+  // Apply different top positions based on readOnly
+  if (readOnly) {
+    // No toolbar, so place at the top
+    return {
+      ...baseStyles,
+      top: THEME.spacing.md,
+      left: THEME.spacing.md,
+      
+      [MEDIA_QUERIES.mobile]: {
+        top: THEME.spacing.sm,
+        left: THEME.spacing.sm,
+        fontSize: THEME.fonts.size.xs,
+      },
+    };
+  } else {
+    // With toolbar, position below it
+    return {
+      ...baseStyles,
+      top: 'calc(46px + 20px)', // Toolbar height + padding
+      left: THEME.spacing.md,
+      
+      [MEDIA_QUERIES.mobile]: {
+        top: 'calc(42px + 8px)', // Smaller toolbar on mobile
+        left: THEME.spacing.sm,
+        fontSize: THEME.fonts.size.xs,
+      },
+    };
+  }
 };
 
 // Selection popup styles
@@ -281,6 +316,129 @@ const popupStyles = {
   },
 };
 
+// Toolbar styles
+const toolbarStyles = {
+  // Toolbar container
+  toolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: `8`,
+    borderBottom: `1px solid ${THEME.colors.border}`,
+    backgroundColor: THEME.colors.background.toolbar,
+    flexWrap: 'wrap',
+    gap: THEME.spacing.xs,
+    
+    [MEDIA_QUERIES.mobile]: {
+      padding: `8`,
+    },
+  },
+  
+  // Toolbar item (button)
+  '.toolbar-item': {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: THEME.spacing.sm,
+    borderRadius: THEME.borderRadius.sm,
+    border: 'none',
+    background: 'none',
+    cursor: 'pointer',
+    transition: THEME.transition,
+    
+    '&:hover:not([disabled])': {
+      backgroundColor: THEME.colors.hover.toolbar,
+    },
+    
+    '&.active': {
+      backgroundColor: THEME.colors.hover.toolbar,
+    },
+    
+    '&.spaced': {
+      marginRight: THEME.spacing.xs,
+    },
+    
+    '&:disabled': {
+      cursor: 'not-allowed',
+    },
+    
+    [MEDIA_QUERIES.mobile]: {
+      padding: THEME.spacing.xs,
+    },
+  },
+  
+  // Format icons in toolbar
+  '.toolbar-item i.format': {
+    backgroundSize: 'contain',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    display: 'flex',
+    height: '18px',
+    width: '18px',
+    opacity: 0.6,
+    transition: THEME.transition,
+    
+    [MEDIA_QUERIES.mobile]: {
+      height: '16px',
+      width: '16px',
+    },
+  },
+  
+  '.toolbar-item:disabled i.format': {
+    opacity: 0.2,
+  },
+  
+  '.toolbar-item.active i.format': {
+    opacity: 1,
+  },
+  
+  '.toolbar-item:hover:not([disabled]) i.format': {
+    opacity: 0.8,
+  },
+  
+  // Divider in toolbar
+  
+  // Format icon styles
+  '.format.bold': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M8 11h4.5a2.5 2.5 0 1 0 0-5H8v5zm10 4.5a4.5 4.5 0 0 1-4.5 4.5H6V4h6.5a4.5 4.5 0 0 1 3.256 7.606A4.498 4.498 0 0 1 18 15.5zM8 13v5h5.5a2.5 2.5 0 1 0 0-5H8z"/></svg>')`,
+  },
+  
+  '.format.italic': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M15 20H7v-2h2.927l2.116-12H9V4h8v2h-2.927l-2.116 12H15z"/></svg>')`,
+  },
+  
+  '.format.underline': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M8 3v9a4 4 0 1 0 8 0V3h2v9a6 6 0 1 1-12 0V3h2zM4 20h16v2H4v-2z"/></svg>')`,
+  },
+  
+  '.format.strikethrough': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M17.154 14c.23.516.346 1.09.346 1.72 0 1.342-.524 2.392-1.571 3.147C14.88 19.622 13.433 20 11.586 20c-1.64 0-3.263-.381-4.87-1.144V16.6c1.52.877 3.075 1.316 4.666 1.316 2.551 0 3.83-.732 3.839-2.197a2.21 2.21 0 0 0-.648-1.603l-.12-.117H3v-2h18v2h-3.846zm-4.078-3H7.629a4.086 4.086 0 0 1-.481-.522C6.716 9.92 6.5 9.246 6.5 8.452c0-1.236.466-2.287 1.397-3.153C8.83 4.433 10.271 4 12.222 4c1.471 0 2.879.328 4.222.984v2.152c-1.2-.687-2.515-1.03-3.946-1.03-2.48 0-3.719.782-3.719 2.346 0 .42.218.786.654 1.099.436.313.974.562 1.613.75.62.18 1.297.414 2.03.699z"/></svg>')`,
+  },
+  
+  '.format.left-align': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M3 4h18v2H3V4zm0 15h14v2H3v-2zm0-5h18v2H3v-2zm0-5h14v2H3V9z"/></svg>')`,
+  },
+  
+  '.format.center-align': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M3 4h18v2H3V4zm2 15h14v2H5v-2zm-2-5h18v2H3v-2zm2-5h14v2H5V9z"/></svg>')`,
+  },
+  
+  '.format.right-align': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M3 4h18v2H3V4zm4 15h14v2H7v-2zm-4-5h18v2H3v-2zm4-5h14v2H7V9z"/></svg>')`,
+  },
+  
+  '.format.justify-align': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M3 4h18v2H3V4zm0 15h18v2H3v-2zm0-5h18v2H3v-2zm0-5h18v2H3V9z"/></svg>')`,
+  },
+  
+  '.format.undo': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M5.828 7l2.536 2.536L6.95 10.95 2 6l4.95-4.95 1.414 1.414L5.828 5H13a8 8 0 1 1 0 16H4v-2h9a6 6 0 1 0 0-12H5.828z"/></svg>')`,
+  },
+  
+  '.format.redo': {
+    backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="none" d="M0 0h24v24H0z"/><path d="M18.172 7H11a6 6 0 1 0 0 12h9v2h-9a8 8 0 1 1 0-16h7.172l-2.536-2.536L17.05 1.05 22 6l-4.95 4.95-1.414-1.414L18.172 7z"/></svg>')`,
+  },
+};
+
 // ==========================================================
 // Export styles
 // ==========================================================
@@ -295,6 +453,9 @@ export const styles = {
   
   // Selection popup styles
   ...popupStyles,
+  
+  // Toolbar styles
+  ...toolbarStyles,
 };
 
 export default styles;

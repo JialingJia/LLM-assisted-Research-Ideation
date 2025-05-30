@@ -1,33 +1,34 @@
-// LexicalEditor/plugins/Placeholder.jsx
-import React, { useState, useEffect } from 'react';
-import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $getRoot } from 'lexical';
-import { styles } from '../styles';
+import React, { useContext } from 'react';
+import { EditorContext } from '../LexicalEditorComponent';
 
-// Memoized placeholder component for better performance
-const Placeholder = React.memo(function Placeholder({ placeholder }) {
-  const [editor] = React.useContext(LexicalComposerContext);
-  const [isEditorEmpty, setIsEditorEmpty] = useState(true);
-
-  useEffect(() => {
-    return editor.registerUpdateListener(({ editorState }) => {
-      editorState.read(() => {
-        const root = $getRoot();
-        const isEmpty = root.getTextContent().trim().length === 0;
-        setIsEditorEmpty(isEmpty);
-      });
-    });
-  }, [editor]);
-
-  if (!isEditorEmpty) {
-    return null;
-  }
-
+/**
+ * Enhanced Placeholder component that adjusts its position based on 
+ * whether the editor is in read-only mode (no toolbar) or editable mode (with toolbar).
+ */
+const Placeholder = ({ 
+  style, 
+  placeholder,
+  readOnly = false
+}) => {
+  const { editorState } = useContext(EditorContext);
+  const { isFocused } = editorState;
+  
+  // Combine base styles with position adjustments
+  const combinedStyles = {
+    ...style,
+    // Adjust positioning dynamically based on readOnly prop
+    ...(readOnly ? { top: '12px' } : { /* Keep the default top value from styles */ }),
+    // Hide placeholder when editor is focused or has content
+    opacity: isFocused ? 0 : 1,
+    // Smooth transition for better UX
+    transition: 'opacity 0.15s ease',
+  };
+  
   return (
-    <div className="editor-placeholder" style={styles.placeholder}>
+    <div style={combinedStyles} className={`editor-placeholder ${readOnly ? 'readonly' : ''}`}>
       {placeholder}
     </div>
   );
-});
+};
 
 export default Placeholder;

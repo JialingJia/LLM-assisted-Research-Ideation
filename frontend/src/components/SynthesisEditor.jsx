@@ -279,7 +279,6 @@ const SynthesisEditor = ({
             content={getContentToDisplay()}
             onChange={handleEditorChange}
             onReviseSelection={handleReviseSelection}
-            placeholder="Enter synthesis text..."
             autoFocus={false} // Explicitly disable auto-focus
             isLoading={processing || synthesizing} // Pass loading state
             isApiUpdate={internalIsApiUpdate} // Pass the API update flag

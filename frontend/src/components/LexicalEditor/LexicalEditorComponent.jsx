@@ -7,12 +7,12 @@ import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $getRoot, $createParagraphNode, $createTextNode } from 'lexical';
 
-// Import our simplified popup plugin
-import SimpleSelectionPopupPlugin from './plugins/EnhancedSelectionPopup';
-import Placeholder from './plugins/Placeholder';
-import './editor.css';
 
-// Create an EditorContext for sharing state between components if needed
+import Placeholder from './plugins/Placeholder';
+import ToolbarPlugin from './plugins/ToolbarPlugin';
+import './editor.css';
+import styles, { getPlaceholderStyle } from './styles';
+
 import { createContext, useState } from 'react';
 export const EditorContext = createContext();
 
@@ -20,7 +20,7 @@ const LexicalEditorComponent = ({
   content, 
   onChange,
   onReviseSelection,
-  placeholder = "Enter text...",
+  placeholder = "",
   reviseButtonText = "Revise",
   revisionPlaceholder = "How should this text be revised?",
   popupPosition = "top",
@@ -210,45 +210,6 @@ const LexicalEditorComponent = ({
     }
   }, [autoFocus, isLoading, content]);
 
-  // Define basic styles
-  const editorStyles = {
-    editor: {
-      position: 'relative',
-      width: '100%',
-      height: '100%',
-      minHeight: '150px',
-      border: '1px solid #e5e7eb',
-      borderRadius: '4px',
-      display: 'flex',
-      flexDirection: 'column',
-      overflow: 'hidden',
-    },
-    contentEditable: {
-      flex: 1,
-      padding: '12px',
-      outline: 'none',
-      fontSize: '15px',
-      lineHeight: 1.5,
-      fontFamily: 'inherit',
-      overflow: 'auto',
-      textAlign: 'left',
-      alignSelf: 'stretch',
-      width: '97%',
-      height: '100%',
-    },
-    placeholder: {
-      color: '#9ca3af',
-      position: 'absolute',
-      top: '12px',
-      left: '12px',
-      pointerEvents: 'none',
-      fontSize: '15px',
-      lineHeight: '1.5',
-      fontFamily: 'inherit',
-      padding: 0,
-    }
-  };
-
   // Only force remount the editor when loading state changes
   // This drastically reduces unnecessary remounts
   const editorKey = `editor-${isLoading ? 'loading' : 'editing'}`;
@@ -257,15 +218,26 @@ const LexicalEditorComponent = ({
     <EditorContext.Provider value={{ editorState, setEditorState }}>
       <LexicalComposer initialConfig={initialConfig} key={editorKey}>
         <div 
-          className="editor-container" 
-          style={editorStyles.editor} 
+          className={`editor-container ${readOnly ? 'editor-readonly' : 'editor-editable'}`}
+          style={styles.editor} 
           ref={editorRef}
         >
+          {/* Add the ToolbarPlugin but conditionally render based on readOnly */}
+          {!readOnly && (
+            <div className="toolbar-container">
+              <ToolbarPlugin />
+            </div>
+          )}
+          
           <RichTextPlugin
             contentEditable={
-              <ContentEditable style={editorStyles.contentEditable} />
+              <ContentEditable style={styles.contentEditable} />
             }
-            placeholder={<Placeholder style={editorStyles.placeholder} placeholder={placeholder} />}
+            placeholder={<Placeholder 
+              style={getPlaceholderStyle(readOnly)} 
+              placeholder={placeholder} 
+              readOnly={readOnly}
+            />}
           />
           <HistoryPlugin />
           <OnChangePlugin onChange={handleEditorChange} />

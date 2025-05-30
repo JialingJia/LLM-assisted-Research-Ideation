@@ -1259,7 +1259,7 @@ function App() {
           {/* Research Scope Section */}
           <Box sx={{ mb: 3 }}>
             <Textarea
-              placeholder="Enter your research idea here. If you are uncertain, type any interested research topics (e.g., automated fact-checking, human-centered AI) and click 'Generate Seed Ideas' button to help you create some."
+              placeholder="Enter your research idea here. If you are uncertain, type any research topics (e.g., automated fact-checking, human-centered AI) and click 'Generate Seed Ideas' button to help you create some."
               minRows={2}
               value={researchScope}
               onChange={(e) => setResearchScope(e.target.value)}

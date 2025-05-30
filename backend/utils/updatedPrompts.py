@@ -3,12 +3,12 @@ from langchain.prompts import PromptTemplate
 
 # 1. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT = """
-Based ONLY on the provided academic context, synthesize the current state of knowledge in this research area synthesize the current state of knowledge in this research area and articulate how it informs or motivates the current research idea.
+Based ONLY on the provided academic context, synthesize the current state of knowledge related to the research idea and articulate how it informs or motivates the idea.
 
 Context:
 {context}
 
-Research Area: {question}
+Research Idea: {question}
 
 Previous version: {previous_content}
 
@@ -23,7 +23,7 @@ INSTRUCTIONS:
 1. Analyze and synthesize PRIMARILY the information from the provided academic context.
 2. First, identify key themes, patterns, and trends across the literature.
 3. Second, note any significant gaps.
-4. Third, articulate the research goal to address these gaps.
+4. Third, articulate how the proposed research idea helps to address these gaps.
 5. If previous version and suggested improvement are provided, create an improved version.
 
 CITATION FORMAT INSTRUCTIONS:
@@ -49,7 +49,7 @@ Based ONLY on the provided academic context, generate the research goal and corr
 Context:
 {context}
 
-Research Area: {question}
+Research Idea: {question}
 
 Previous version: {previous_content}
 
@@ -89,7 +89,7 @@ Based on the provided academic context AND the research questions, develop a com
 Context:
 {context}
 
-Research Area: {question}
+Research Idea: {question}
 
 Previous version: {previous_content}
 

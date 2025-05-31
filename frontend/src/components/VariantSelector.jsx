@@ -27,9 +27,9 @@ const VariantSelector = ({ currentVariant, onChange }) => {
         onChange={handleVariantChange}
         sx={{ minWidth: 150 }}
       >
-        <Option value={VARIANTS.FULL}>Full Control</Option>
-        <Option value={VARIANTS.MEDIUM_CONTROL}>Medium Control</Option>
-        <Option value={VARIANTS.MINIMUM_CONTROL}>Minimum Control</Option>
+        <Option value={VARIANTS.FULL}>Sunflower</Option>
+        <Option value={VARIANTS.MEDIUM_CONTROL}>Rose</Option>
+        <Option value={VARIANTS.MINIMUM_CONTROL}>Daisy</Option>
       </Select>
     </Box>
   );

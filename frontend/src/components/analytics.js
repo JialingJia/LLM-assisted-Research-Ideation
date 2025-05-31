@@ -14,8 +14,11 @@ const initAnalytics = (currentVariant = 'FULL') => {
     evaluationFeedbackCount: 0,
     generateMoreReflectionsCount: 0,
     customImprovementsCount: 0,
+    selectedPapersCount: 0,       
+    selectedImprovementsCount: 0,  
+    totalPapersSelected: 0,   
+    totalImprovementsSelected: 0, 
     startDate: new Date().toISOString(),
-    // Track which variant is being used
     currentVariant: currentVariant
   };
   
@@ -57,6 +60,23 @@ export const trackLLMInstruction = () => incrementMetric('llmInstructionCount');
 export const trackEvaluationFeedback = () => incrementMetric('evaluationFeedbackCount');
 export const trackGenerateMoreReflections = () => incrementMetric('generateMoreReflectionsCount');
 export const trackCustomImprovement = () => incrementMetric('customImprovementsCount');
+export const trackPapersSelected = () => incrementMetric('selectedPapersCount');
+export const trackImprovementsSelected = () => incrementMetric('selectedImprovementsCount');
+
+// Functions for handling the actual numbers of selection
+export const trackTotalPapersSelected = (count) => {
+  const analytics = getAnalytics();
+  analytics.totalPapersSelected += count;
+  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(analytics));
+  return analytics;
+};
+
+export const trackTotalImprovementsSelected = (count) => {
+  const analytics = getAnalytics();
+  analytics.totalImprovementsSelected += count;
+  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(analytics));
+  return analytics;
+};
 
 // Get analytics summary and reset
 export const getAnalyticsSummaryAndReset = (currentVariant) => {
@@ -67,6 +87,16 @@ export const getAnalyticsSummaryAndReset = (currentVariant) => {
   
   // Get variant name in a readable format
   const variantName = analytics.currentVariant || 'FULL';
+
+  // Calculate average papers selected per action
+  const avgPapersSelected = analytics.selectedPapersCount > 0 
+    ? (analytics.totalPapersSelected / analytics.selectedPapersCount).toFixed(2) 
+    : 0;
+    
+  // Calculate average improvements selected per action
+  const avgImprovementsSelected = analytics.selectedImprovementsCount > 0 
+    ? (analytics.totalImprovementsSelected / analytics.selectedImprovementsCount).toFixed(2) 
+    : 0;
   
   // Create summary
   const summary = `
@@ -84,6 +114,8 @@ export const getAnalyticsSummaryAndReset = (currentVariant) => {
 * **Evaluation feedback actions:** ${analytics.evaluationFeedbackCount}
 * **More reflections requested:** ${analytics.generateMoreReflectionsCount}
 * **Custom improvements added:** ${analytics.customImprovementsCount}
+* **Papers selection events:** ${analytics.selectedPapersCount} (avg ${avgPapersSelected} papers/event)
+* **Improvements selection events:** ${analytics.selectedImprovementsCount} (avg ${avgImprovementsSelected} improvements/event)
 `;
 
   // Reset for next cycle, maintaining the current variant

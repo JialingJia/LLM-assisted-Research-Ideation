@@ -20,7 +20,7 @@ import SelectionSidebar from './components/SelectionSidebar';
 import CriteriaSidebar from './components/CriteriaSidebar';
 import VariantSelector from './components/VariantSelector';
 import { VARIANTS, getFeatureFlagsForVariant } from './components/variants';
-import { trackSeedIdeas, trackPipelineRun } from './components/analytics';
+import { trackPapersSelected, trackTotalPapersSelected, trackSeedIdeas, trackPipelineRun } from './components/analytics';
 import IdeaIcon from '@mui/icons-material/TipsAndUpdates';
 import ComparisonModal from './components/ComparisonModal';
 import Logo from '../public/icon.svg'
@@ -913,7 +913,7 @@ function App() {
     setShowIdeasPanel(false);
   };
 
-  // Update handleRunResearchPipeline to use the new reference-first approach
+  // Handler for running all sections
   const handleRunResearchPipeline = async () => {
     if (!researchScope.trim()) {
       setError('Please enter a research idea');
@@ -1027,6 +1027,117 @@ function App() {
       }
     } catch (err) {
       setError('Error connecting to the server. Please try again.');
+      console.error('Error:', err);
+    } finally {
+      setIsPipelineRunning(false);
+    }
+  };
+
+  // Handler for running all sections
+  const handleUpdateFullResearch = async (selectedPapers) => {
+    trackPapersSelected();
+    trackTotalPapersSelected(selectedPapers.length);
+    trackPipelineRun();
+    saveAllSectionsBeforeChange();    
+    setIsPipelineRunning(true);
+    setError(null);
+    
+    try {
+      // Step 1: First download and process the selected papers
+      setProcessingStatus('Step 1/2: Downloading and processing selected papers...');
+      
+      const downloadResponse = await fetch(`${API_URL}/api/download`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          papers: selectedPapers
+        }),
+      });
+      
+      const downloadData = await downloadResponse.json();
+      
+      if (!downloadResponse.ok) {
+        throw new Error(downloadData.message || 'Failed to download and process papers');
+      }
+      
+      console.log("Papers downloaded successfully:", downloadData);
+      setProcessingStatus(`Step 2/2: Generating full research proposal with selected papers...`);
+
+      // Step 2: Now generate the full research pipeline with the processed papers
+      const response = await fetch(`${API_URL}/api/research_pipeline_with_selected_search`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        mode: 'cors',
+        body: JSON.stringify({ 
+          query: confirmedResearchIdea || researchScope,
+          specific_file_ids: selectedPapers.map(paper => paper.Title || paper.DOI || paper.URL).filter(id => id) 
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        console.log("API response:", data);    
+        
+        // Step 1: Extract references and reference IDs
+        const { refsText, refIds } = extractAllReferencesFromResponse(data);
+        console.log("Extracted references:", refsText);
+        console.log("Reference IDs:", refIds);
+        
+        // Step 2: Remove references sections from content
+        const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
+        const goalContent = data.research_goals.replace(/References:[\s\S]*$/i, '').trim();
+        const planContent = data.study_plan.replace(/References:[\s\S]*$/i, '').trim();
+        
+        // Step 3: Create combined content for citation mapping
+        const combinedContent = `${litContent}\n${goalContent}\n${planContent}`;
+        
+        // Step 4: Create citation mapping (only for citations with corresponding references)
+        const newCitationMap = createCitationMap(combinedContent, refIds);
+        
+        // Step 5: Apply citation mapping to each content section
+        const formattedLit = applyCitationMapping(litContent, newCitationMap);
+        const formattedGoals = applyCitationMapping(goalContent, newCitationMap);
+        const formattedPlan = applyCitationMapping(planContent, newCitationMap);
+        
+        // Step 6: Format references with numerical indices
+        const formattedRefs = formatNumberedReferences(refsText, refIds);
+        
+        // Step 7: Update state with processed content
+        setLiteratureSynthesis(litContent);
+        setResearchGoals(goalContent);
+        setStudyPlan(planContent);
+
+        const mergedRefs = mergeReferences(allReferences, refsText);
+        const mergedRefIds = extractReferenceIds(mergedRefs);
+
+        setAllReferences(mergedRefs);
+        setReferences(mergedRefs);
+        setCitationMap(newCitationMap);
+        
+        // Step 8: Set formatted content
+        setFormattedContents({
+          literature: formattedLit,
+          goals: formattedGoals,
+          plan: formattedPlan,
+          references: formattedRefs
+        });
+
+        setProcessingStatus(`Research proposal successfully generated using ${selectedPapers.length} selected papers!`);
+        setTimeout(() => {
+          setProcessingStatus(null);
+        }, 5000);
+        
+      } else {
+        throw new Error(data.message || 'Failed to update research pipeline');
+      }
+    } catch (err) {
+      setError('Error connecting to the server: ' + err.message);
       console.error('Error:', err);
     } finally {
       setIsPipelineRunning(false);
@@ -1341,6 +1452,7 @@ function App() {
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
             onCreateSnapshot={() => handleCreateSnapshotForSection('literature')}
+            onUpdateFullResearch={handleUpdateFullResearch}
           />
 
           <Divider sx={{ my: 2 }} />

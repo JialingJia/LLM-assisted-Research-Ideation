@@ -22,8 +22,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Tooltip from '@mui/joy/Tooltip';
-
-import { trackCustomImprovement } from './analytics';
+import { trackImprovementsSelected, trackTotalImprovementsSelected, trackCustomImprovement } from './analytics';
 
 const ImprovementsModal = ({
   open,
@@ -67,6 +66,31 @@ const ImprovementsModal = ({
     if (diff < 3600) return `${Math.floor(diff/60)} minutes ago`;
     if (diff < 86400) return `${Math.floor(diff/3600)} hours ago`;
     return `${Math.floor(diff/86400)} days ago`;
+  };
+
+  // Create a wrapper for the handleConfirmImprovements function with trackers
+  const handleConfirmWithTracking = () => {
+    // Track the action
+    trackImprovementsSelected();
+    
+    // Calculate the total number of selected improvements
+    let totalSelected;
+    
+    if (autoSelectAllImprovements) {
+      // In auto-select mode, all improvements are selected
+      totalSelected = allAvailableImprovements.length + 
+        customImprovements.filter(imp => imp.selected).length;
+    } else {
+      // In manual select mode, only count explicitly selected improvements
+      totalSelected = selectedImprovements.length + 
+        customImprovements.filter(imp => imp.selected).length;
+    }
+    
+    // Track the count of improvements
+    trackTotalImprovementsSelected(totalSelected);
+    
+    // Call the original function
+    handleConfirmImprovements();
   };
 
   return (
@@ -268,7 +292,7 @@ const ImprovementsModal = ({
         {/* Whether to generate a complete new idea */}
         <Box sx={{ mb: 0 }}>
           <FormControl>
-            <FormLabel id="generate-new-idea-label">Generate a new research idea?</FormLabel>
+            <FormLabel id="generate-new-idea-label">Renaming the research idea?</FormLabel>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 checked={generateNewIdea}
@@ -276,7 +300,7 @@ const ImprovementsModal = ({
                 id="generate-new-idea"
               />
               <Typography level="body-sm">
-                If selected, the system will create a new research idea based on your selected improvements. If not selected, the system will retain the previous idea, only revising the corresponding content.
+                If selected, the system will generate a new research idea name based on your selected improvements. If not selected, the system will retain the previous idea name, only revising the corresponding content.
               </Typography>
             </Box>
           </FormControl>
@@ -299,7 +323,7 @@ const ImprovementsModal = ({
           <Button
             variant="solid"
             color="primary"
-            onClick={handleConfirmImprovements}
+            onClick={handleConfirmWithTracking}
             disabled={
               // For auto-select, only disable during loading/refining
               // For manual selection, check if any are selected

@@ -23,6 +23,7 @@ const LiteratureExploration = ({
   onSummarize,
   onRevise,
   onSync,
+  onUpdateFullResearch,
   selectedResearchIdea = "",
   synthesis = "",
   formattedSynthesis = "",
@@ -35,7 +36,7 @@ const LiteratureExploration = ({
   allowLiteratureSearch = true,
   showCompareButton = false,
   onCompare = null,
-  onCreateSnapshot = null
+  onCreateSnapshot = null,
 }) => {
   // State declarations
   const [searchQuery, setSearchQuery] = useState("");
@@ -491,6 +492,7 @@ const LiteratureExploration = ({
         onProcessPapers={processAndSynthesizePapers}
         processing={processing || synthesizing || isProcessing}
         selectedResearchIdea={selectedResearchIdea}
+        onUpdateFullResearch={onUpdateFullResearch}
       />
       
       {/* Synthesis Editor Component - Now using the centralized citation system */}

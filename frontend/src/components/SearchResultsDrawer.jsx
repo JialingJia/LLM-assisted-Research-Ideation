@@ -17,7 +17,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { trackSearchQuery } from './analytics';
+import { trackPapersSelected, trackTotalPapersSelected, trackSearchQuery } from './analytics';
 
 const SearchResultsDrawer = ({ 
   open, 
@@ -33,7 +33,8 @@ const SearchResultsDrawer = ({
   onGenerateDirect,
   processing,
   synthesizing,
-  selectedResearchIdea
+  selectedResearchIdea,
+  onUpdateFullResearch
 }) => {
   // State to track if the selected papers section is expanded
   const [isExpanded, setIsExpanded] = useState(false);
@@ -54,6 +55,18 @@ const SearchResultsDrawer = ({
   // Toggle the expanded state of selected papers section
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded);
+  };
+
+  // Wrapp trackers into the process paper action
+  const handleProcessPapers = () => {
+    // Track the action
+    trackPapersSelected();
+    
+    // Track the count of papers
+    trackTotalPapersSelected(selectedPapers.length);
+    
+    // Call the original function
+    onProcessPapers();
   };
 
   return (
@@ -210,17 +223,37 @@ const SearchResultsDrawer = ({
         )}
         
         {/* Action Button - Always visible */}
-        <Button 
-          size="sm" 
-          variant="solid" 
-          color="primary" 
-          sx={{ width: '100%' }}
-          onClick={onProcessPapers}
-          disabled={processing || synthesizing || selectedPapers.length === 0}
-          startDecorator={processing || synthesizing ? <CircularProgress size="sm" /> : null}
-        >
-          {processing || synthesizing ? 'Processing...' : 'Process and synthesize'}
-        </Button>
+        <Stack
+        direction='row'
+        spacing={1}
+        sx={{
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}>
+          <Button 
+            size="sm" 
+            variant="solid" 
+            color="primary" 
+            sx={{width:"100%"}}
+            onClick={handleProcessPapers}
+            disabled={processing || synthesizing || selectedPapers.length === 0}
+            startDecorator={processing || synthesizing ? <CircularProgress size="sm" /> : null}
+          >
+            {processing || synthesizing ? 'Processing...' : 'Synthesize literature only'}
+          </Button>
+          <Button 
+            size="sm" 
+            variant="solid" 
+            color="success"
+            sx={{width:"100%"}}
+            onClick={() => onUpdateFullResearch(selectedPapers)}
+            disabled={processing || synthesizing || selectedPapers.length === 0}
+            startDecorator={(processing || synthesizing) ? <CircularProgress size="sm" /> : null}
+          >
+            {processing || synthesizing ? 'Processing...' : 'Generate the full proposal'}
+          </Button>
+        </Stack>
+
       </Box>
       
       {/* Search Results Section */}

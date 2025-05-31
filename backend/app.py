@@ -555,7 +555,6 @@ def search_papers():
         }), 500
         
 @app.route('/api/download', methods=['POST'])
-
 def download_papers():
     data = request.json
     papers = data.get('papers', [])
@@ -943,6 +942,64 @@ def run_pipeline():
             'research_goals': results["research_goals"],
             'study_plan': results["study_plan"],
             "auto_search_info": auto_search_results
+        })
+    
+    except Exception as e:
+        import traceback
+        error_traceback = traceback.format_exc()
+        print(f"Error generating synthesis: {e}")
+        print(f"Traceback: {error_traceback}")
+        return jsonify({
+            'status': 'error',
+            'message': f'Error generating synthesis: {str(e)}'
+        }), 500
+        
+@app.route('/api/research_pipeline_with_selected_search', methods=['POST'])
+def run_pipeline_with_selected_search():
+    data = request.json
+    query = data.get('query', '')
+    specific_file_ids = data.get('specific_file_ids', [])
+    evaluation_criteria = data.get('evaluation_criteria', None)
+    current_research = data.get('current_research', None)
+    
+    if not query:
+        return jsonify({
+            'status': 'error',
+            'message': 'No research query provided'
+        }), 400
+    
+    try:
+        
+        # Initialize RAG system
+        vector_store_dir = os.path.join(base_path, 'vector_store')
+        # vector_store_dir = get_vector_store_path()
+        rag_system = ImprovedResearchRAGSystem(vector_store_dir=vector_store_dir)
+        
+        word_limits = {
+            "literature_exploration": 250,
+            "research_goals": 100,
+            "study_plan": 200
+        }
+        
+        results = rag_system.run_research_pipeline(
+            query=query,
+            model_name="gpt-4o-mini",
+            # model_name="gpt-4.1-nano",
+            temperature=0.5,
+            top_k=10,
+            word_limit=word_limits,
+            use_web_search=True,
+            specific_file_ids=specific_file_ids,
+            evaluation_criteria=evaluation_criteria,
+            current_research=current_research,
+            generate_new_idea=False 
+        )
+        
+        return jsonify({
+            'status': 'success',
+            'literature': results["literature_exploration"],
+            'research_goals': results["research_goals"],
+            'study_plan': results["study_plan"]
         })
     
     except Exception as e:

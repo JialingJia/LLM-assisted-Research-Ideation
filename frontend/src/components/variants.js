@@ -24,7 +24,7 @@ export const getFeatureFlagsForVariant = (variant) => {
           allowContentEditing: false, 
           allowLLMInstructions: false,   
           allowLiteratureSearch: false,   
-          allowGenerateIdeas: false,    
+          allowGenerateIdeas: true,    
           allowCustomImprovements: false,   
           allowSuggestedImprovements: true,
           allowRunPipeline: true,        

@@ -170,7 +170,7 @@ For each criterion, provide one critical reflection:
 
 Important instructions:
 1. Provide a brief and concise analysis of the research proposal based on the criterion
-2. Include both strengths and limitations
+2. Reflection could include both strengths and limitations
 3. Ground your evaluation in the retrieved academic context where possible
 4. Do not include citations in your evaluation
 
@@ -179,7 +179,7 @@ Return your evaluation as a JSON object with the following structure:
     "evaluations": [
         {{
             "criteriaId": 1,
-            "reflections": ["Detailed reflection 1", "Detailed reflection 2", ...],
+            "reflections": ["Detailed reflection"],
         }},
         ...
     ]

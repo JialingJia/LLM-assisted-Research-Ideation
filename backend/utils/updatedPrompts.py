@@ -124,6 +124,116 @@ CITATION FORMAT INSTRUCTIONS:
 Study Plan:
 """
 
+# 4. RAG-enhanced Research Idea Generation Prompt
+RAG_RESEARCH_IDEAS_PROMPT = """
+Generate {num_ideas} unique and innovative research directions based on the {topic}.
+
+Here is relevant academic context to inspire your ideas:
+{context}
+
+INSTRUCTIONS: 
+1. Each idea should point to a different research direction that leverages the academic context provided.
+2. Be creative and think about unexplored angles where these fields intersect.
+3. Ground your ideas in the academic literature while pushing boundaries.
+4. Each idea should be a single sentence without any punctuation, starting with a capital letter.
+5. Do not include citations in your ideas.
+
+{format_instructions}
+"""
+
+# 5. RAG-enhanced Research Evaluation Prompt
+RAG_RESEARCH_EVALUATION_PROMPT = """
+Evaluate the following research proposal based on the provided criteria.
+Use the retrieved academic context to inform your evaluation where relevant.
+
+# Research Summary
+
+## Research Idea
+{research_idea}
+
+## Literature Synthesis
+{literature_synthesis}
+
+## Research Goals
+{research_goals}
+
+## Study Plan
+{study_plan}
+
+# Evaluation Criteria
+{criteria_text}
+
+# Retrieved Academic Context (Use this to inform your evaluation)
+{context}
+
+For each criterion, provide one critical reflection:
+
+Important instructions:
+1. Provide a brief and concise analysis of the research proposal based on the criterion
+2. Include both strengths and limitations
+3. Ground your evaluation in the retrieved academic context where possible
+4. Do not include citations in your evaluation
+
+Return your evaluation as a JSON object with the following structure:
+{{
+    "evaluations": [
+        {{
+            "criteriaId": 1,
+            "reflections": ["Detailed reflection 1", "Detailed reflection 2", ...],
+        }},
+        ...
+    ]
+}}
+
+Only return valid JSON. Do not include any other text in your response.
+"""
+
+# 6. RAG-enhanced More Reflections Prompt
+RAG_MORE_REFLECTIONS_PROMPT = """
+I need additional critical reflections for a research proposal based on a specific criterion.
+
+# Research Summary
+
+## Research Idea
+{research_idea}
+
+## Literature Synthesis
+{literature_synthesis}
+
+## Research Goals
+{research_goals}
+
+## Study Plan
+{study_plan}
+
+# Criterion to Evaluate
+{criterion_name}: {criterion_description}
+
+# Existing Reflections (DO NOT DUPLICATE THESE)
+{existing_reflections_text}
+
+# Retrieved Academic Context (Use this to inform your evaluation)
+{context}
+
+Please provide 1-2 NEW critical reflections that:
+1. Are different from the existing reflections
+2. Provide short and concise analysis of the research proposal based on the criterion
+3. Explore different aspects or angles not covered in existing reflections
+4. Include both strengths and limitations
+5. Do not include citations in your evaluation
+
+Return your reflections as a JSON array:
+{{
+    "reflections": [
+        "Detailed reflection 1",
+        "Detailed reflection 2",
+        "Detailed reflection 3"
+    ]
+}}
+
+Only return valid JSON. Do not include any other text in your response.
+"""
+
 # Create PromptTemplates for each research component
 def get_literature_exploration_prompt() -> PromptTemplate:
     """Returns a PromptTemplate for literature exploration and synthesis."""
@@ -187,3 +297,18 @@ def get_research_prompt(prompt_type: str) -> PromptTemplate:
         raise ValueError(f"Invalid prompt type '{prompt_type}'. Must be one of: {valid_types}")
     
     return RESEARCH_PROMPTS[prompt_type]()
+
+def get_rag_research_ideas_prompt() -> PromptTemplate:
+    """Returns a PromptTemplate for RAG-enhanced research idea generation."""
+    return PromptTemplate(
+        template=RAG_RESEARCH_IDEAS_PROMPT,
+        input_variables=["topic", "num_ideas", "context", "format_instructions"]
+    )
+
+def get_rag_research_evaluation_prompt() -> str:
+    """Returns the RAG-enhanced research evaluation prompt template string."""
+    return RAG_RESEARCH_EVALUATION_PROMPT
+
+def get_rag_more_reflections_prompt() -> str:
+    """Returns the RAG-enhanced more reflections prompt template string."""
+    return RAG_MORE_REFLECTIONS_PROMPT

@@ -3,9 +3,9 @@ from typing import Literal, Optional, Dict, Tuple, List
 import re
 from langchain_core.documents import Document
 from langchain_openai import ChatOpenAI
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.prompts import PromptTemplate
-from langchain_core.output_parsers import StrOutputParser
+from langchain_anthropic import ChatAnthropic
+from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
+from langchain_core.output_parsers import StrOutputParser, JsonOutputParser, CommaSeparatedListOutputParser
 
 # Import necessary functions from the cleaned RAG module
 from utils.rag_basic import (
@@ -20,7 +20,10 @@ from utils.rag_basic import (
 from utils.updatedPrompts import (
     get_literature_exploration_prompt,
     get_research_goals_prompt, 
-    get_study_plan_prompt
+    get_study_plan_prompt,
+    get_rag_research_evaluation_prompt,
+    get_rag_research_ideas_prompt,
+    get_rag_more_reflections_prompt
 )
 
 # Define prompt types
@@ -104,13 +107,6 @@ class ImprovedResearchRAGSystem:
             "Question: {query} "
             "Better search query:"
         )
-        
-        # user_instruction_section = ""
-        # if user_instruction and user_instruction.strip():
-        #     user_instruction_section = (
-        #     f"Additional User Guidance: {user_instruction}\n"
-        #         "Incorporate the following guidance into the refined search query:\n"
-        # )
         
         rewriter = rewrite_prompt | llm | StrOutputParser()
         rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction})
@@ -298,11 +294,6 @@ class ImprovedResearchRAGSystem:
         # Create prompt from template
         prompt = ChatPromptTemplate.from_template(prompt_template)
         prompt_value = prompt.invoke(prompt_inputs)
-        
-        # # Log the full prompt - THE ONLY CHANGE YOU NEED
-        # print("\n\n============= FULL PROMPT CONTEXT =============")
-        # print(prompt_value.to_string())
-        # print("===============================================\n\n")
         
         # Generate response
         response = llm.invoke(prompt_value)
@@ -1014,7 +1005,7 @@ class SimpleResearchRAG:
             retriever.search_kwargs["filter"] = filter_dict
         
         # Retrieve documents
-        docs = retriever.get_relevant_documents(query)
+        docs = retriever.invoke(query)
         
         # Format documents as a single string
         context = "\n\n".join([f"Document {i+1}:\n{doc.page_content}" for i, doc in enumerate(docs)])
@@ -1105,3 +1096,275 @@ class SimpleResearchRAG:
         })
         
         return proposal
+
+    def generate_research_ideas(
+        self,
+        topics,
+        num_ideas=3,
+        model_name="gpt-4o-mini",
+        temperature=0.5,
+        top_k=5,
+        use_web_search=False
+    ):
+        """
+        Generate RAG-enhanced research ideas that combine multiple topics.
+        
+        Args:
+            topics (list or str): List of topics or string to generate ideas for
+            num_ideas (int): Number of ideas to generate
+            model_name (str): Name of the model to use
+            temperature (float): Creativity parameter (0.0-1.0)
+            top_k (int): Number of chunks to retrieve
+            use_web_search (bool): Whether to use web search for additional context
+            
+        Returns:
+            list: A list of generated research ideas
+        """
+        # Combine topics into a single string
+        combined_topic = ", ".join(topics) if isinstance(topics, list) else topics
+        
+        # Retrieve relevant context from vector store
+        context = self._retrieve_context(
+            query=combined_topic,
+            top_k=top_k,
+            specific_file_ids=None,
+            specific_file_metadata=None
+        )
+            
+        # Optionally add web search results
+        if use_web_search:
+            web_results = perform_web_search(combined_topic)
+            if web_results:
+                context += f"\n\nWeb Search Results:\n{web_results}"
+            
+        # Initialize the output parser
+        output_parser = CommaSeparatedListOutputParser()
+            
+        # Get the prompt template
+        prompt = get_rag_research_ideas_prompt()
+            
+        # Initialize the LLM
+        llm = ChatOpenAI(model=model_name, temperature=temperature)
+            
+        # Create the chain
+        chain = prompt | llm | output_parser
+            
+        # Generate ideas
+        ideas = chain.invoke({
+            "topic": combined_topic, 
+            "num_ideas": num_ideas, 
+            "context": context,
+            "format_instructions": output_parser.get_format_instructions()
+        })
+            
+        # Process the ideas to remove any numbering
+        ideas_list = []
+        if isinstance(ideas, list):
+            for idea in ideas:
+                # Convert to string and strip whitespace
+                idea_text = str(idea).strip()
+                # Remove numbering patterns like "1." or "1)" or "1 -" at the beginning
+                idea_text = re.sub(r'^\d+[\.\)\-:]?\s*', '', idea_text)
+                ideas_list.append(idea_text)
+            
+        print(f"Generated {len(ideas_list)} ideas with RAG: {ideas_list}")
+        return ideas_list, combined_topic
+
+    def evaluate_research(
+        self,
+        research_data,
+        criteria,
+        model_name="claude-3-5-sonnet-20240620",
+        temperature=0.7,
+        top_k=8,
+        use_web_search=False
+    ):
+        """
+        Evaluate a research proposal with RAG-enhanced context.
+        
+        Args:
+            research_data (dict): Dictionary containing research components
+            criteria (list): List of evaluation criteria
+            model_name (str): Name of the model to use
+            temperature (float): Creativity parameter (0.0-1.0)
+            top_k (int): Number of chunks to retrieve
+            use_web_search (bool): Whether to use web search for additional context
+            
+        Returns:
+            dict: Evaluation results in JSON format
+        """
+
+        # Extract research components
+        research_idea = research_data.get('researchIdea', '')
+        literature_synthesis = research_data.get('literatureSynthesis', '')
+        research_goals = research_data.get('researchGoals', '')
+        study_plan = research_data.get('studyPlan', '')
+            
+        # Format criteria list for the prompt
+        criteria_text = ""
+        for criterion in criteria:
+            criteria_text += f"- {criterion['name']}: {criterion['description']}\n"
+            
+        # Combine all research components for context retrieval
+        research_text = f"{research_idea} {literature_synthesis} {research_goals} {study_plan}"
+            
+        # Retrieve relevant context
+        context = self._retrieve_context(
+            query=research_text,
+            top_k=top_k,
+            specific_file_ids=None,
+            specific_file_metadata=None
+        )
+            
+        # Optionally add web search results
+        if use_web_search:
+            web_results = perform_web_search(research_idea)
+            if web_results:
+                context += f"\n\nWeb Search Results:\n{web_results}"
+            
+        # Get the evaluation prompt
+        prompt_template = get_rag_research_evaluation_prompt()
+            
+        # Use Claude for evaluation and get API key from environment variable
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise ValueError("ANTHROPIC_API_KEY environment variable not set")
+                
+        model = ChatAnthropic(
+            model=model_name,
+            anthropic_api_key=api_key,
+            temperature=temperature,
+            max_tokens=4000
+        )
+            
+        chat_prompt = ChatPromptTemplate.from_messages([
+            ("system", "You are an expert in evaluating research and are known for your critical judgment, high standard, and constructive feedback on research ideas. You set a high bar for originality, rigor, and relevance. Your responses must be in valid JSON format."),
+            ("user", prompt_template)
+        ])
+            
+        # Set up JSON parser
+        parser = JsonOutputParser()
+            
+        # Create the chain
+        chain = chat_prompt | model | parser
+            
+        # Run the chain
+        evaluation_results = chain.invoke({
+            "research_idea": research_idea,
+            "literature_synthesis": literature_synthesis,
+            "research_goals": research_goals,
+            "study_plan": study_plan,
+            "criteria_text": criteria_text,
+            "context": context
+        })
+            
+        return evaluation_results
+
+    def generate_more_reflections(
+        self,
+        research_data,
+        criterion,
+        existing_reflections,
+        model_name="claude-3-5-sonnet-20240620",
+        temperature=0.5,
+        top_k=6,
+        use_web_search=False
+    ):
+        """
+        Generate additional reflections for a specific criterion with RAG-enhanced context.
+        
+        Args:
+            research_data (dict): Dictionary containing research components
+            criterion (dict): The specific criterion to generate reflections for
+            existing_reflections (list): List of existing reflections to avoid duplication
+            model_name (str): Name of the model to use
+            temperature (float): Creativity parameter (0.0-1.0)
+            top_k (int): Number of chunks to retrieve
+            use_web_search (bool): Whether to use web search for additional context
+            
+        Returns:
+            list: New reflections
+        """
+        try:
+            # Extract research components
+            research_idea = research_data.get('researchIdea', '')
+            literature_synthesis = research_data.get('literatureSynthesis', '')
+            research_goals = research_data.get('researchGoals', '')
+            study_plan = research_data.get('studyPlan', '')
+            
+            # Format existing reflections for the prompt
+            existing_reflections_text = ""
+            for reflection in existing_reflections:
+                existing_reflections_text += f"- {reflection}\n"
+                
+            # Create a more targeted query for this specific criterion
+            criterion_name = criterion.get('name', '')
+            criterion_description = criterion.get('description', '')
+            query = f"{research_idea} {criterion_name} {criterion_description}"
+            
+            # Retrieve relevant context
+            context = self._retrieve_context(
+                query=query,
+                top_k=top_k,
+                specific_file_ids=None,
+                specific_file_metadata=None
+            )
+            
+            # Optionally add web search results
+            if use_web_search:
+                from utils.rag_basic import perform_web_search
+                web_results = perform_web_search(f"{research_idea} {criterion_name} research")
+                if web_results:
+                    context += f"\n\nWeb Search Results:\n{web_results}"
+            
+            # Get the reflection prompt
+            prompt_template = get_rag_more_reflections_prompt()
+            
+            # Get API key from environment variable
+            api_key = os.environ.get("ANTHROPIC_API_KEY")
+            if not api_key:
+                raise ValueError("ANTHROPIC_API_KEY environment variable not set")
+                
+            model = ChatAnthropic(
+                model=model_name,
+                anthropic_api_key=api_key,
+                temperature=temperature,
+                max_tokens=2000
+            )
+            
+            chat_prompt = ChatPromptTemplate.from_messages([
+                ("system", "You are an expert in evaluating research and are known for your critical judgment, high standard, and constructive feedback on research ideas. Your responses must be in valid JSON format."),
+                ("user", prompt_template)
+            ])
+            
+            # Set up JSON parser
+            parser = JsonOutputParser()
+            
+            # Create the chain
+            chain = chat_prompt | model | parser
+            
+            # Run the chain
+            result = chain.invoke({
+                "research_idea": research_idea,
+                "literature_synthesis": literature_synthesis,
+                "research_goals": research_goals,
+                "study_plan": study_plan,
+                "criterion_name": criterion_name,
+                "criterion_description": criterion_description,
+                "existing_reflections_text": existing_reflections_text,
+                "context": context
+            })
+            
+            # Extract reflections from result
+            new_reflections = result.get('reflections', [])
+            
+            return new_reflections
+            
+        except Exception as e:
+            import traceback
+            error_traceback = traceback.format_exc()
+            print(f"Error generating additional reflections: {e}")
+            print(f"Traceback: {error_traceback}")
+            
+            # Return empty list on error
+            return []

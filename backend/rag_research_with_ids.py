@@ -12,15 +12,12 @@ from utils.rag_basic import (
     load_vector_store,
     retrieve_and_prepare_citations_with_ids,
     process_citation_with_ids,
-    process_without_citations,
     perform_web_search
 )
 
 # Import research prompts
 from utils.updatedPrompts import (
-    get_literature_exploration_prompt,
-    get_research_goals_prompt, 
-    get_study_plan_prompt,
+    get_research_prompt,
     get_rag_research_evaluation_prompt,
     get_rag_research_ideas_prompt,
     get_rag_more_reflections_prompt
@@ -223,12 +220,12 @@ class ImprovedResearchRAGSystem:
         user_instruction: Optional[str] = None,
         literature: Optional[str] = None,
         research_questions: Optional[str] = None,
+        study_plan: Optional[str] = None,
         word_limit: Optional[int] = None,
         model_name: str = "gpt-3.5-turbo",
         temperature: float = 0.0,
         web_results: Optional[str] = None,
-        evaluation_criteria: Optional[List[Dict]] = None,
-        previous_content: Optional[str] = None
+        evaluation_criteria: Optional[List[Dict]] = None
     ) -> str:
         """
         Generate content using the provided context and template.
@@ -263,8 +260,7 @@ class ImprovedResearchRAGSystem:
             "question": query,
             "required_citations": required_citations,
             "user_instruction": user_instruction,
-            "evaluation_criteria": evaluation_criteria if evaluation_criteria is not None else "",
-            "previous_content": previous_content if previous_content is not None else ""
+            "evaluation_criteria": evaluation_criteria if evaluation_criteria is not None else ""
         }
         
         # Emphasize required citations by adding a prefix to the context
@@ -277,15 +273,15 @@ class ImprovedResearchRAGSystem:
             
         if research_questions is not None:
             prompt_inputs["research_questions"] = research_questions
+
+        if study_plan is not None:
+            prompt_inputs["study_plan"] = study_plan
             
         if web_results is not None:
             prompt_inputs["web_results"] = web_results
             
         if evaluation_criteria is not None:
             prompt_inputs["evaluation_criteria"] = evaluation_criteria
-            
-        if previous_content is not None:
-            prompt_inputs["previous_content"] = previous_content
         
         # Add word limit to the template if specified
         if word_limit is not None:
@@ -294,6 +290,22 @@ class ImprovedResearchRAGSystem:
         # Create prompt from template
         prompt = ChatPromptTemplate.from_template(prompt_template)
         prompt_value = prompt.invoke(prompt_inputs)
+        
+        print("\n" + "="*50)
+        print("PROMPT SENT TO MODEL:")
+        print("="*50)
+        
+        # For ChatPromptTemplate, the content is in the messages
+        if hasattr(prompt_value, "messages"):
+            for message in prompt_value.messages:
+                print(f"Role: {message.type}")
+                print(f"Content: {message.content}")
+                print("-"*50)
+        else:
+            # Fallback if it's not a ChatPromptTemplate
+            print(prompt_value)
+        
+        print("="*50 + "\n")
         
         # Generate response
         response = llm.invoke(prompt_value)
@@ -478,9 +490,9 @@ class ImprovedResearchRAGSystem:
         use_web_search: bool = False,
         specific_file_ids: Optional[str] = None,
         specific_file_metadata: Optional[Dict[str, str]] = None,
-        evaluation_criteria: Optional[List[Dict]] = None,  # New parameter
-        current_research: Optional[Dict[str, str]] = None,  # New parameter
-        generate_new_idea: bool = False  # New parameter
+        evaluation_criteria: Optional[List[Dict]] = None, 
+        current_research: Optional[Dict[str, str]] = None,
+        generate_new_idea: bool = False
     ) -> Dict[str, str]:
         """
         Run the complete research pipeline with a single retrieval operation.
@@ -505,6 +517,9 @@ class ImprovedResearchRAGSystem:
         # Initialize word limits dictionary if not provided
         if word_limit is None:
             word_limit = {}
+        
+        # Mark whether it is revision    
+        is_revision = current_research is not None
             
         # Generate improved research idea if requested
         if generate_new_idea and evaluation_criteria:
@@ -519,7 +534,7 @@ class ImprovedResearchRAGSystem:
                 evaluation_criteria=evaluation_criteria,
                 current_research_idea=current_idea,
                 model_name=model_name,
-                temperature=temperature + 0.2  # Slightly higher temperature for creativity
+                temperature=temperature + 0.2
             )
             
             # Update the query with the improved idea
@@ -563,29 +578,43 @@ class ImprovedResearchRAGSystem:
                 print("⚠️ Web search returned no results or failed")
                 web_results = "No relevant web search results found."
         
+        # Extract previous versions if in revision mode
+        previous_literature = current_research.get('literature', '') if is_revision else None
+        previous_research_goals = current_research.get('research_goals', '') if is_revision else None
+        previous_study_plan = current_research.get('study_plan', '') if is_revision else None
+        
         # Step 3: Generate literature synthesis
         print(f"📚 Generating literature synthesis...")
         
-        if evaluation_criteria and current_research:
-            previous_literature = current_research['literature']
-            previous_research_goals = current_research['research_goals']
-            previous_plan = current_research['study_plan']
-            # print(f"📖 Previous literature:", previous_literature)
+        if is_revision:
+            literature_template = get_research_prompt('literature_exploration_revision').template
         
-        literature_template = get_literature_exploration_prompt().template
+            literature = self._generate_with_context(
+                prompt_template=literature_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature=previous_literature,
+                word_limit=word_limit.get("literature_exploration"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results,
+                evaluation_criteria=evaluation_criteria_text
+            )
         
-        literature = self._generate_with_context(
-            prompt_template=literature_template,
-            query=query,
-            context=context,
-            required_citations=formatted_required_citations,
-            word_limit=word_limit.get("literature_exploration"),
-            model_name=model_name,
-            temperature=temperature,
-            web_results=web_results,
-            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
-            previous_content=previous_literature if evaluation_criteria and current_research else None
-        )
+        else:
+            literature_template = get_research_prompt('literature_exploration_initial').template
+        
+            literature = self._generate_with_context(
+                prompt_template=literature_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                word_limit=word_limit.get("literature_exploration"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results
+            )
         
         # Check citations for literature synthesis
         literature, updated_base_citation_ids = self._check_citations(
@@ -604,21 +633,37 @@ class ImprovedResearchRAGSystem:
         
         # Step 4: Generate research goals and problem statements
         print(f"🎯 Generating research goals and problem statements...")
-        research_goals_template = get_research_goals_prompt().template
         
-        research_goals = self._generate_with_context(
-            prompt_template=research_goals_template,
-            query=query,
-            context=context,
-            required_citations=formatted_required_citations,
-            literature=literature,
-            word_limit=word_limit.get("research_goals"),
-            model_name=model_name,
-            temperature=temperature,
-            web_results=None,
-            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
-            previous_content=previous_research_goals if evaluation_criteria and current_research else None
-        )
+        if is_revision:
+            research_goals_template = get_research_prompt("research_goals_revision").template
+            
+            research_goals = self._generate_with_context(
+                prompt_template=research_goals_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature='',
+                research_questions=previous_research_goals,
+                word_limit=word_limit.get("research_goals"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results,
+                evaluation_criteria=evaluation_criteria_text
+            )
+        else:
+            research_goals_template = get_research_prompt("research_goals_initial").template
+            
+            research_goals = self._generate_with_context(
+                prompt_template=research_goals_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature=literature,
+                word_limit=word_limit.get("research_goals"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results
+            )
         
         # Check citations for research goals
         research_goals, _ = self._check_citations(
@@ -636,22 +681,39 @@ class ImprovedResearchRAGSystem:
         
         # Step 5: Generate study plan
         print(f"📋 Generating study plan...")
-        study_plan_template = get_study_plan_prompt().template
         
-        study_plan = self._generate_with_context(
-            prompt_template=study_plan_template,
-            query=query,
-            context=context,
-            required_citations=formatted_required_citations,
-            literature=literature,
-            research_questions=research_goals,
-            word_limit=word_limit.get("study_plan"),
-            model_name=model_name,
-            temperature=temperature,
-            web_results=None,
-            evaluation_criteria=evaluation_criteria_text if evaluation_criteria else None,
-            previous_content=previous_plan if evaluation_criteria and current_research else None
-        )
+        if is_revision:
+            study_plan_template = get_research_prompt("study_plan_revision").template
+            
+            study_plan = self._generate_with_context(
+                prompt_template=study_plan_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature='',
+                research_questions='',
+                study_plan=previous_study_plan,
+                word_limit=word_limit.get("study_plan"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results,
+                evaluation_criteria=evaluation_criteria_text
+            )
+        else:
+            study_plan_template = get_research_prompt("study_plan_initial").template
+            
+            study_plan = self._generate_with_context(
+                prompt_template=study_plan_template,
+                query=query,
+                context=context,
+                required_citations=formatted_required_citations,
+                literature=literature,
+                research_questions=research_goals,
+                word_limit=word_limit.get("study_plan"),
+                model_name=model_name,
+                temperature=temperature,
+                web_results=web_results
+            )           
         
         # Check citations for study plan
         study_plan, _ = self._check_citations(
@@ -670,90 +732,17 @@ class ImprovedResearchRAGSystem:
         # Step 6: Return all results
         return results
 
-    def run_and_save_research_pipeline(
-        self,
-        query: str,
-        output_file: str,
-        model_name: str = "gpt-3.5-turbo",
-        temperature: float = 0.0,
-        top_k: int = 10,
-        word_limit: Optional[Dict[str, int]] = None,
-        use_web_search: bool = False,
-        specific_file_id: Optional[str] = None,
-        specific_file_metadata: Optional[Dict[str, str]] = None
-    ) -> Dict[str, str]:
-        """
-        Run the complete research pipeline and save results to a single file.
-        
-        Args:
-            query: Research area or topic to investigate
-            output_file: Path to save the complete research report
-            model_name: Model name to use
-            temperature: Generation temperature
-            top_k: Number of chunks to retrieve
-            word_limit: Dictionary mapping prompt types to word limits (optional)
-            use_web_search: Whether to use web search for literature synthesis
-            
-        Returns:
-            Dict[str, str]: Dictionary mapping prompt types to research outputs
-        """
-        # Run the pipeline
-        results = self.run_research_pipeline(
-            query=query,
-            model_name=model_name,
-            temperature=temperature,
-            top_k=top_k,
-            word_limit=word_limit,
-            use_web_search=use_web_search,
-            specific_file_id=specific_file_id,
-            specific_file_metadata=specific_file_metadata
-        )
-        
-        # Save to a single file
-        self.save_research_to_file(results, output_file)
-        
-        return results
-
-    def save_research_to_file(self, results: Dict[str, str], output_file: str):
-        """
-        Save research results to a single file.
-        
-        Args:
-            results: Dictionary mapping prompt types to research outputs
-            output_file: Path to save the complete research report
-        """
-        try:
-            with open(output_file, "w", encoding="utf-8") as f:
-                f.write("# RESEARCH REPORT\n\n")
-                
-                if "literature_exploration" in results:
-                    f.write("## LITERATURE SYNTHESIS\n\n")
-                    f.write(results["literature_exploration"])
-                    f.write("\n\n")
-                
-                if "research_goals" in results:
-                    f.write("## RESEARCH GOALS AND PROBLEM STATEMENTS\n\n")
-                    f.write(results["research_goals"])
-                    f.write("\n\n")
-                
-                if "study_plan" in results:
-                    f.write("## STUDY PLAN\n\n")
-                    f.write(results["study_plan"])
-            
-            print(f"✅ Saved complete research report to {output_file}")
-        except Exception as e:
-            print(f"❌ Error saving research to file: {e}")
-
     def generate_single_research_output(
         self,
         query: str,
         prompt_type: PromptType,
         model_name: str = "gpt-3.5-turbo",
         temperature: float = 0.0,
-        top_k: int = 10,
+        top_k: int = 3,
         user_instruction: Optional[str] = None,
         literature: Optional[str] = None,
         research_questions: Optional[str] = None,
+        study_plan: Optional[str] = None,
         word_limit: Optional[int] = None,
         use_web_search: bool = False,
         specific_file_ids: Optional[List[str]] = None,
@@ -780,6 +769,17 @@ class ImprovedResearchRAGSystem:
         # Create a word limit dictionary if needed
         word_limit_dict = {prompt_type: word_limit} if word_limit is not None else None
         
+        # Perform web search if enabled
+        web_results=None
+        
+        if use_web_search:
+            web_results = perform_web_search(query)
+            if web_results:
+                print("✅ Web search completed successfully")
+            else:
+                print("⚠️ Web search returned no results or failed")
+                web_results = "No relevant web search results found."
+        
         # If we need to generate just one component and have the prerequisites
         if prompt_type == "research_goals" and literature is not None:
             # Rewrite query
@@ -798,7 +798,7 @@ class ImprovedResearchRAGSystem:
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
             # Generate research goals
-            research_goals_template = get_research_goals_prompt().template
+            research_goals_template = get_research_prompt('research_goals_revision').template
             
             research_goals = self._generate_with_context(
                 prompt_template=research_goals_template,
@@ -807,10 +807,11 @@ class ImprovedResearchRAGSystem:
                 required_citations=formatted_required_citations,
                 user_instruction=user_instruction,
                 literature=literature,
+                research_questions=research_questions,
                 word_limit=word_limit,
                 model_name=model_name,
                 temperature=temperature,
-                web_results=None
+                web_results=web_results
             )
             
             # Check citations
@@ -844,7 +845,7 @@ class ImprovedResearchRAGSystem:
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
             # Generate study plan
-            study_plan_template = get_study_plan_prompt().template
+            study_plan_template = get_research_prompt("study_plan_revision").template
             
             study_plan = self._generate_with_context(
                 prompt_template=study_plan_template,
@@ -852,12 +853,13 @@ class ImprovedResearchRAGSystem:
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,
-                user_instruction=user_instruction,
                 research_questions=research_questions,
+                study_plan=study_plan,
+                user_instruction=user_instruction,
                 word_limit=word_limit,
                 model_name=model_name,
                 temperature=temperature,
-                web_results=None
+                web_results=web_results
             )
             
             # Check citations
@@ -890,24 +892,15 @@ class ImprovedResearchRAGSystem:
             # Format the required citations
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
-            # Perform web search if enabled (only for literature)
-            web_results = None
-            if use_web_search:
-                web_results = perform_web_search(query)
-                if web_results:
-                    print("✅ Web search completed successfully")
-                else:
-                    print("⚠️ Web search returned no results or failed")
-                    web_results = "No relevant web search results found."
-            
             # Generate literature synthesis
-            literature_template = get_literature_exploration_prompt().template
+            literature_template = get_research_prompt("literature_exploration_revision").template
             
             literature = self._generate_with_context(
                 prompt_template=literature_template,
                 query=query,
                 context=context,
                 required_citations=formatted_required_citations,
+                literature=literature,
                 user_instruction=user_instruction,
                 word_limit=word_limit,
                 model_name=model_name,
@@ -944,8 +937,7 @@ class ImprovedResearchRAGSystem:
 
 class SimpleResearchRAG:
     """
-    A minimal RAG system for research proposal generation that enhances LLM responses
-    with relevant retrieved documents.
+    A minimal RAG system without citation checks.
     """
     
     def __init__(
@@ -1011,91 +1003,6 @@ class SimpleResearchRAG:
         context = "\n\n".join([f"Document {i+1}:\n{doc.page_content}" for i, doc in enumerate(docs)])
         
         return context
-    
-    def generate_research_proposal_with_rag(
-        self,
-        idea: str,
-        abstract: str = "",
-        model_name: str = "gpt-4o-mini",
-        temperature: float = 0.5,
-        top_k: int = 10,
-        use_web_search: bool = False,
-        specific_file_ids: Optional[str] = None,
-        specific_file_metadata: Optional[Dict[str, str]] = None
-    ) -> str:
-        """
-        Generate a RAG-enhanced research proposal based on a research idea.
-        
-        Args:
-            idea: One-line research idea or question
-            abstract: Research abstract for additional context
-            model_name: Model name to use
-            temperature: Generation temperature
-            top_k: Number of chunks to retrieve
-            use_web_search: Whether to use web search
-            specific_file_ids: Identifier of a specific file to include
-            specific_file_metadata: Dictionary of metadata key-value pairs to filter
-            
-        Returns:
-            str: RAG-enhanced research proposal
-        """
-        # Initialize LLM
-        llm = ChatOpenAI(
-            model_name=model_name,
-            temperature=temperature
-        )
-        
-        # Retrieve context from vector store
-        context = self._retrieve_context(
-            query=idea,
-            top_k=top_k,
-            specific_file_ids=specific_file_ids,
-            specific_file_metadata=specific_file_metadata
-        )
-        
-        # Perform web search if enabled
-        web_results = None
-        if use_web_search:
-            web_results = perform_web_search(idea)
-        
-        # Create the enhanced prompt template
-        RESEARCH_PROPOSAL_PROMPT = """
-        Please elaborate an introduction based on the following research idea, abstract, relevant academic sources, and web result.
-
-        Research Idea: {idea}
-
-        Research abstract: {abstract}
-
-        Relevant academic sources:
-        {context}
-        
-        Web results:
-        {web_results_section}
-        """
-        
-        # Add web results if available
-        web_results_section = ""
-        if web_results:
-            web_results_section = f"Recent web search results:\n{web_results}"
-        
-        # Create the prompt template
-        prompt = PromptTemplate(
-            template=RESEARCH_PROPOSAL_PROMPT,
-            input_variables=["idea", "abstract", "context", "web_results_section"]
-        )
-        
-        # Create the chain
-        chain = prompt | llm | StrOutputParser()
-        
-        # Generate proposal
-        proposal = chain.invoke({
-            "idea": idea,
-            "abstract": abstract,
-            "context": context,
-            "web_results_section": web_results_section
-        })
-        
-        return proposal
 
     def generate_research_ideas(
         self,

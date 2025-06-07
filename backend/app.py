@@ -467,7 +467,10 @@ def generate_synthesis():
     data = request.json
     query = data.get('query', '')
     instruction = data.get('instruction', '')
-    specific_file_ids = data.get('specific_file_ids', [])  # Change from specific_file_id
+    specific_file_ids = data.get('specific_file_ids', [])
+    literature = data.get('literature', '') 
+    researchgoals = data.get('research_goals', '')
+    studyplan = data.get('study_plan', '')
     
     if not query:
         return jsonify({
@@ -487,9 +490,10 @@ def generate_synthesis():
             prompt_type="literature_exploration",
             model_name="gpt-4o-mini",
             # model_name="gpt-4.1-nano",
+            literature=literature,
             user_instruction=instruction,
             temperature=0.6,
-            top_k=10,
+            top_k=5,
             word_limit=250,
             use_web_search=True,
             specific_file_ids=specific_file_ids
@@ -516,7 +520,9 @@ def generate_questions():
     query = data.get('query', '')
     instruction = data.get('instruction', '')
     specific_file_ids = data.get('specific_file_ids', [])
-    literature = data.get('literature', '')  # Optional, can be empty
+    literature = data.get('literature', '') 
+    researchgoals = data.get('research_goals', '')
+    studyplan = data.get('study_plan', '')
     
     if not query:
         return jsonify({
@@ -538,10 +544,11 @@ def generate_questions():
             # model_name="gpt-4.1-nano",
             user_instruction=instruction,
             literature=literature,
+            research_questions=researchgoals,
             temperature=0.6,
-            top_k=10,
+            top_k=2,
             word_limit=100,
-            use_web_search=False,
+            use_web_search=True,
             specific_file_ids=specific_file_ids
         )
         
@@ -566,8 +573,9 @@ def generate_plan():
     query = data.get('query', '')
     instruction = data.get('instruction', '')
     specific_file_ids = data.get('specific_file_ids', [])  # Change from specific_file_id
-    literature = data.get('literature', '')  # Optional, can be empty
-    researchgoals = data.get('research_goals', '')  # Optional, can be empty
+    literature = data.get('literature', '') 
+    researchgoals = data.get('research_goals', '')
+    studyplan = data.get('study_plan', '')
     
     if not query:
         return jsonify({
@@ -590,11 +598,12 @@ def generate_plan():
             user_instruction=instruction,
             literature=literature,
             research_questions=researchgoals,
+            study_plan=studyplan,
             temperature=0.6,
-            top_k=10,
-            word_limit=200,
-            use_web_search=False,
-            specific_file_ids=specific_file_ids
+            top_k=2,
+            word_limit=300,
+            use_web_search=True,
+            specific_file_ids=specific_file_ids,
         )
         
         return jsonify({
@@ -684,7 +693,7 @@ def run_pipeline():
         word_limits = {
             "literature_exploration": 250,
             "research_goals": 100,
-            "study_plan": 200
+            "study_plan": 300
         }
         
         results = rag_system.run_research_pipeline(
@@ -742,7 +751,7 @@ def run_pipeline_with_selected_search():
         word_limits = {
             "literature_exploration": 250,
             "research_goals": 100,
-            "study_plan": 200
+            "study_plan": 300
         }
         
         results = rag_system.run_research_pipeline(
@@ -750,7 +759,7 @@ def run_pipeline_with_selected_search():
             model_name="gpt-4o-mini",
             # model_name="gpt-4.1-nano",
             temperature=0.5,
-            top_k=10,
+            top_k=5,
             word_limit=word_limits,
             use_web_search=True,
             specific_file_ids=specific_file_ids,
@@ -825,7 +834,7 @@ def refine_research():
         word_limits = {
             "literature_exploration": 250,
             "research_goals": 100,
-            "study_plan": 200
+            "study_plan": 300
         }
         
         # Generate refined research using the new idea as the query
@@ -834,7 +843,7 @@ def refine_research():
             model_name="gpt-4o-mini",
             # model_name="gpt-4.1-nano",
             temperature=0.5,
-            top_k=10,
+            top_k=3,
             word_limit=word_limits,
             use_web_search=True,
             specific_file_ids=specific_file_ids,

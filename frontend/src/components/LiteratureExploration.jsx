@@ -159,7 +159,8 @@ const LiteratureExploration = ({
         body: JSON.stringify({
           query: enhancedQuery,
           specific_file_ids: paperIds,
-          instruction: userInstruction || ''
+          instruction: userInstruction || '',
+          literature: localSynthesis
         }),
       });
       

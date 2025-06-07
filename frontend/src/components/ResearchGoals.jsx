@@ -140,7 +140,8 @@ const ResearchGoals = ({
           query: enhancedQuery,
           instruction: instruction,
           specific_file_ids: [], // Optional: could add if needed
-          literature: literatureSynthesis
+          literature: literatureSynthesis,
+          research_goals: localSynthesis
         }),
       });
       

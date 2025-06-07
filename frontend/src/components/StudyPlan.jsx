@@ -157,7 +157,8 @@ const StudyPlan = ({
           instruction: instruction,
           specific_file_ids: [], // Optional: could add if needed
           literature: literatureSynthesis,
-          research_goals: researchGoals
+          research_goals: researchGoals,
+          study_plan:localSynthesis
         }),
       });
       

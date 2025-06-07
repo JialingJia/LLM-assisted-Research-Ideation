@@ -1,4 +1,4 @@
-from .updatedPrompts import get_literature_exploration_prompt, get_research_goals_prompt, get_study_plan_prompt
+from .updatedPrompts import get_research_prompt
 from .semantic_scholar import SemanticScholarSearch
 from .arxiv_search import ArXivSearch
 from .download_papers import download_papers_with_metadata

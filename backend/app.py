@@ -1,10 +1,8 @@
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
-import os
-import re
-import time
-import shutil
+import os, re, time, shutil, string
 from werkzeug.utils import secure_filename
+from functools import lru_cache
 from dotenv import load_dotenv
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import CommaSeparatedListOutputParser
@@ -17,8 +15,9 @@ from utils.arxiv_search import ArXivSearch
 from utils.download_papers import download_papers_with_metadata
 from utils.preprocess import process_papers_with_metadata
 from utils.rag_basic import load_vector_store, update_vector_store
-# from utils.build_vector_store import build_vector_store
+from utils.logging import log_rag_operation, get_logs
 from rag_research_with_ids import ImprovedResearchRAGSystem, SimpleResearchRAG
+from datetime import datetime
 
 def get_base_path():
     """Get the base path for data storage - Railway volume if available, otherwise local path."""
@@ -55,69 +54,58 @@ def serve_react(path):
     return send_from_directory(REACT_BUILD_DIR, 'index.html')
 
 # Configure CORS properly
-# CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
-#                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
-CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
+CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
+                    "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
+# CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
 
-@app.route('/api/health', methods=['GET'])
-def health_check():
-    return jsonify({"status": "healthy"})
-
-@app.route('/api/generate', methods=['POST', 'OPTIONS'])
-def generate_research():
-    # Handle preflight OPTIONS request explicitly
-    if request.method == 'OPTIONS':
-        return '', 200
-        
-    data = request.json
-    query = data.get('query', '')
+# HELPER FUNCTIONS
+# Find missing pdf url for semantic search from arxiv
+def find_arxiv_url_for_paper(paper_title, arxiv_search):
+    """
+    Find arXiv URL for a paper by searching arXiv with title.
+    Returns arXiv PDF URL if found, None otherwise.
     
-    if not query:
-        return jsonify({
-            'status': 'error',
-            'message': 'No research scope provided'
-        }), 400
-    
+    Simplified approach without common word filtering.
+    """
     try:
-        # Process the query to extract topics
-        topics = [topic.strip() for topic in query.split(',')] if ',' in query else query
+        # Handle both string titles and paper objects
+        if isinstance(paper_title, dict):
+            title = paper_title.get('Title', '')
+            
+            # Check if paper already has an arXiv ID
+            arxiv_id = paper_title.get('arxivId')
+            if arxiv_id:
+                return f"https://arxiv.org/pdf/{arxiv_id}.pdf"
+        else:
+            title = paper_title
         
-        print(f"Generating ideas for topics: {topics}")
+        # Clean the title
+        clean_title = title.strip()
+        if not clean_title:
+            return None
+            
+        # Simply take the first few words of the title for search
+        words = clean_title.lower().split()
+        search_words = words[:4]  # Just take first 4 words
         
-        # Initialize SimpleResearchRAG
-        vector_store_dir = os.path.join(base_path, 'vector_store')
-        rag_system = SimpleResearchRAG(
-            vector_store_dir=vector_store_dir,
-            embedding_model="text-embedding-3-large"
-        )
+        # Create a focused search query
+        focused_query = " ".join(search_words)
         
-        # Generate ideas using RAG-enhanced method
-        ideas, combined_topic = rag_system.generate_research_ideas(
-            topics=topics,
-            num_ideas=3,
-            model_name="gpt-4o-mini",
-            temperature=0.7,
-            top_k=5,
-            use_web_search=False
-        )
+        # Search arXiv
+        results = arxiv_search.search_papers(focused_query, limit=2)
         
-        return jsonify({
-            'status': 'success',
-            'combined_topic': combined_topic,
-            'ideas': ideas
-        })
-    
+        if results and len(results) > 0:
+            # Get the PDF URL from the first result
+            pdf_url = results[0].get('openAccessPdf', {})
+            if isinstance(pdf_url, dict) and pdf_url.get('url'):
+                return pdf_url['url']
+        
+        return None
     except Exception as e:
-        import traceback
-        error_traceback = traceback.format_exc()
-        print(f"Error generating research ideas: {e}")
-        print(f"Traceback: {error_traceback}")
-        return jsonify({
-            'status': 'error',
-            'message': f'Error generating research ideas: {str(e)}'
-        }), 500
-        
+        print(f"Error in finding arXiv URL: {e}")
+        return None
+
 def deduplicate_and_sort_papers(results):
     """
     Deduplicate and sort paper results based on published date.
@@ -167,6 +155,7 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
     """
     try:
         print(f"🔍 Auto-searching for top {limit} papers for query: '{query}'")
+        log_rag_operation(f"🔍 Auto-searching for top {limit} papers for query: '{query}'")
         
         # Step 0: Check if evaluation criteria is passed, if yes, use query expansion
         search_query = query
@@ -250,7 +239,8 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
         deduplicated_papers = deduplicate_and_sort_papers(papers)
         selected_papers = deduplicated_papers[:limit]
         
-        print(f"📄 Auto-selected {len(selected_papers)} papers:")
+        print(f"📄 Auto-selected {len(selected_papers)} papers")
+        log_rag_operation(f"📄 Auto-selected {len(selected_papers)} papers")
         for i, paper in enumerate(selected_papers, 1):
             title = paper.get('Title', 'Unknown')[:60]
             year = paper.get('Year', 'N/A')
@@ -333,6 +323,64 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
             'new_chunks': 0
         }
 
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    return jsonify({"status": "healthy"})
+
+@app.route('/api/generate', methods=['POST', 'OPTIONS'])
+def generate_research():
+    # Handle preflight OPTIONS request explicitly
+    if request.method == 'OPTIONS':
+        return '', 200
+        
+    data = request.json
+    query = data.get('query', '')
+    
+    if not query:
+        return jsonify({
+            'status': 'error',
+            'message': 'No research scope provided'
+        }), 400
+    
+    try:
+        # Process the query to extract topics
+        topics = [topic.strip() for topic in query.split(',')] if ',' in query else query
+        
+        print(f"Generating ideas for topics: {topics}")
+        
+        # Initialize SimpleResearchRAG
+        vector_store_dir = os.path.join(base_path, 'vector_store')
+        rag_system = SimpleResearchRAG(
+            vector_store_dir=vector_store_dir,
+            embedding_model="text-embedding-3-large"
+        )
+        
+        # Generate ideas using RAG-enhanced method
+        ideas, combined_topic = rag_system.generate_research_ideas(
+            topics=topics,
+            num_ideas=3,
+            model_name="gpt-4o-mini",
+            temperature=0.7,
+            top_k=5,
+            use_web_search=False
+        )
+        
+        return jsonify({
+            'status': 'success',
+            'combined_topic': combined_topic,
+            'ideas': ideas
+        })
+    
+    except Exception as e:
+        import traceback
+        error_traceback = traceback.format_exc()
+        print(f"Error generating research ideas: {e}")
+        print(f"Traceback: {error_traceback}")
+        return jsonify({
+            'status': 'error',
+            'message': f'Error generating research ideas: {str(e)}'
+        }), 500
+        
 @app.route('/api/search', methods=['POST'])
 def search_papers():
     data = request.json
@@ -348,17 +396,8 @@ def search_papers():
     
     results = []
     
+    log_rag_operation(f"🔍 Searching relevant papers...")
     try:
-        # Search arXiv if requested
-        if source in ['arxiv', 'both']:
-            arxiv_search = ArXivSearch()
-            arxiv_papers = arxiv_search.search_papers(query, limit=limit)
-            arxiv_formatted = arxiv_search.format_results(arxiv_papers)
-            
-            for paper in arxiv_formatted:
-                paper['source'] = 'arxiv'
-                results.append(paper)
-                
         # Search Semantic Scholar if requested
         if source in ['semantic', 'both']:
             S2_api_key = os.environ.get("S2_API_KEY")
@@ -368,7 +407,36 @@ def search_papers():
             
             for paper in sem_formatted:
                 paper['source'] = 'semantic_scholar'
+                if 'Abstract' not in paper or not paper['Abstract']:
+                    paper['Abstract'] = "Abstract not available"
                 results.append(paper)
+                
+        # Search arXiv if requested
+        if source in ['arxiv', 'both']:
+            arxiv_search = ArXivSearch()
+            arxiv_papers = arxiv_search.search_papers(query, limit=limit)
+            arxiv_formatted = arxiv_search.format_results(arxiv_papers)
+            
+            for paper in arxiv_formatted:
+                paper['source'] = 'arxiv'
+                if 'Abstract' not in paper or not paper['Abstract']:
+                    paper['Abstract'] = "Abstract not available"
+                results.append(paper)
+        
+        # if source in ['semantic', 'both'] and arxiv_search is not None:
+        #     for paper in results:
+        #         if paper.get('source') == 'semantic_scholar' and not paper.get('URL'):
+        #             print(f"Searching arXiv for URL replacement: {paper.get('Title', '')[:50]}...")
+        #             arxiv_url = find_arxiv_url_for_paper(
+        #                 paper.get('Title', ''),
+        #                 arxiv_search
+        #             )
+        #             if arxiv_url:
+        #                 paper['URL'] = arxiv_url
+        #                 paper['url_source'] = 'arxiv_enhanced'
+        #                 print(f"✅ Found arXiv URL replacement")
+        #             else:
+        #                 print(f"❌ No arXiv URL found")
         
         # Deduplicate and sort results by publication date
         deduplicated_sorted_results = deduplicate_and_sort_papers(results)
@@ -403,17 +471,22 @@ def download_papers():
         download_dir = os.path.join(base_path, 'new_papers')        
         processed_dir = os.path.join(base_path, 'new_chunks')
         vector_store_dir = os.path.join(base_path, 'vector_store')
-        # vector_store_dir = get_vector_store_path()
         
         # Ensure directories exist
         os.makedirs(download_dir, exist_ok=True)
         os.makedirs(processed_dir, exist_ok=True)
         os.makedirs(vector_store_dir, exist_ok=True)
         
-        ## Download papers
+        # Download papers (with abstract fallback)
         print(f"Downloading {len(papers)} papers...")
-        downloaded = download_papers_with_metadata(papers, save_dir=download_dir)    
-        print(f"Downloaded {len(downloaded)} papers")
+        downloaded_items, new_items_count = download_papers_with_metadata(papers, save_dir=download_dir)
+        
+        # Count how many were PDFs vs abstract-only
+        pdf_count = sum(1 for item in downloaded_items if item.get('file_path', '').endswith('.pdf'))
+        abstract_only_count = sum(1 for item in downloaded_items 
+                               if item.get('file_path', '').endswith('_abstract_only.json'))
+        
+        print(f"Downloaded {pdf_count} PDFs and created {abstract_only_count} abstract-only records")
 
         # Process papers
         chunk_size = 400  # Tokens per chunk
@@ -444,11 +517,21 @@ def download_papers():
             embedding_model="text-embedding-3-large"
         )
         
+        # Calculate success rates for better reporting
+        total_attempted = len(papers)
+        total_processed = pdf_count + abstract_only_count
+        pdf_success_rate = f"{pdf_count}/{total_attempted}"
+        abstract_fallback_rate = f"{abstract_only_count}/{total_attempted - pdf_count}"
+        
         return jsonify({
             'status': 'success',
-            'download_message': f'{len(downloaded)} papers downloaded successfully',
+            'download_message': f'Processed {total_processed} papers ({pdf_count} PDFs, {abstract_only_count} abstracts)',
             'process_message': f'Successfully processed {len(documents)} chunks and updated vector store',
-            'downloaded_count': len(downloaded),
+            'downloaded_count': total_processed,
+            'pdf_count': pdf_count,
+            'abstract_count': abstract_only_count,
+            'pdf_success_rate': pdf_success_rate,
+            'abstract_fallback_rate': abstract_fallback_rate,
             'chunks_count': len(documents)
         })
             
@@ -461,6 +544,7 @@ def download_papers():
             'status': 'error',
             'message': f'Error processing papers: {str(e)}'
         }), 500
+
 
 @app.route('/api/synthesize', methods=['POST'])
 def generate_synthesis():
@@ -485,7 +569,7 @@ def generate_synthesis():
         rag_system = ImprovedResearchRAGSystem(vector_store_dir=vector_store_dir)
         
         # Generate literature synthesis only
-        literature_synthesis = rag_system.generate_single_research_output(
+        literature_synthesis, url_mapping = rag_system.generate_single_research_output(
             query=query,
             prompt_type="literature_exploration",
             model_name="gpt-4o-mini",
@@ -501,7 +585,8 @@ def generate_synthesis():
         
         return jsonify({
             'status': 'success',
-            'synthesis': literature_synthesis
+            'synthesis': literature_synthesis,
+            'url_mapping': url_mapping
         })
     
     except Exception as e:
@@ -537,7 +622,7 @@ def generate_questions():
         rag_system = ImprovedResearchRAGSystem(vector_store_dir=vector_store_dir)
         
         # Generate research questions
-        research_questions = rag_system.generate_single_research_output(
+        research_questions, url_mapping = rag_system.generate_single_research_output(
             query=query,
             prompt_type="research_goals",
             model_name="gpt-4o-mini",
@@ -554,7 +639,8 @@ def generate_questions():
         
         return jsonify({
             'status': 'success',
-            'research questions': research_questions
+            'research questions': research_questions,
+            'url_mapping': url_mapping
         })
     
     except Exception as e:
@@ -590,7 +676,7 @@ def generate_plan():
         rag_system = ImprovedResearchRAGSystem(vector_store_dir=vector_store_dir)
         
         # Generate literature synthesis only
-        study_plan = rag_system.generate_single_research_output(
+        study_plan, url_mapping = rag_system.generate_single_research_output(
             query=query,
             prompt_type="study_plan",
             model_name="gpt-4o-mini",
@@ -608,7 +694,8 @@ def generate_plan():
         
         return jsonify({
             'status': 'success',
-            'study plan': study_plan
+            'study plan': study_plan,
+            'url_mapping': url_mapping
         })
     
     except Exception as e:
@@ -714,6 +801,7 @@ def run_pipeline():
             'literature': results["literature_exploration"],
             'research_goals': results["research_goals"],
             'study_plan': results["study_plan"],
+            'url_mapping': results.get("url_mapping", {}), 
             "auto_search_info": auto_search_results
         })
     
@@ -772,6 +860,7 @@ def run_pipeline_with_selected_search():
             'status': 'success',
             'literature': results["literature_exploration"],
             'research_goals': results["research_goals"],
+            'url_mapping': results.get("url_mapping", {}), 
             'study_plan': results["study_plan"]
         })
     
@@ -1167,6 +1256,68 @@ def generate_improvements():
             'status': 'error',
             'message': f'Error generating improvements: {str(e)}'
         }), 500
+        
+@app.route('/api/logs', methods=['GET', 'OPTIONS'])
+def get_rag_logs():
+    """Return recent RAG operation logs."""
+    # Handle preflight OPTIONS request explicitly
+    if request.method == 'OPTIONS':
+        response = app.make_default_options_response()
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'GET')
+        return response
+        
+    # Get the limit parameter if provided
+    limit = request.args.get('limit', type=int)
+    
+    try:
+        # Get logs using the utility function
+        logs_list = get_logs(limit)
+        
+        # Additional safety - sanitize each log entry
+        sanitized_logs = []
+        for log in logs_list:
+            try:
+                # Create a sanitized copy with only string values
+                sanitized_log = {
+                    "timestamp": str(log.get("timestamp", "")),
+                    "level": str(log.get("level", "INFO")),
+                    "message": str(log.get("message", ""))
+                }
+                sanitized_logs.append(sanitized_log)
+            except Exception as e:
+                # If an entry can't be sanitized, add an error entry instead
+                sanitized_logs.append({
+                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "level": "ERROR",
+                    "message": f"Error processing log entry: {str(e)}"
+                })
+        
+        response = jsonify({
+            'status': 'success',
+            'logs': sanitized_logs
+        })
+        
+        # Add CORS headers to the response
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        
+        return response
+    except Exception as e:
+        # Handle any exceptions in the endpoint
+        app.logger.error(f"Error in logs endpoint: {str(e)}")
+        
+        # Return a safe error response
+        response = jsonify({
+            'status': 'error',
+            'message': f"Error retrieving logs: {str(e)}",
+            'logs': []
+        })
+        
+        # Add CORS headers to the response
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        
+        return response
 
 if __name__ == '__main__':
     # Check if OPENAI_API_KEY environment variable is set

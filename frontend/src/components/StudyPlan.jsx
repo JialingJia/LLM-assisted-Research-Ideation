@@ -12,6 +12,7 @@ import CompareButton from './CompareButton';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const StudyPlan = ({ 
+  onUpdateUrlMapping = null,
   synthesis = '',
   formattedSynthesis = '', 
   references = '',
@@ -170,6 +171,7 @@ const StudyPlan = ({
       
       // Get the updated content
       const newStudyPlan = data['study plan'] || '';
+      const urlMapping = data.url_mapping || {};
       
       // Check for references section
       const hasReferencesSection = /References:[\s\S]*$/i.test(newStudyPlan);
@@ -187,6 +189,10 @@ const StudyPlan = ({
         if (onUpdateReferences && extractedRefs) {
           onUpdateReferences(extractedRefs);
         }
+        
+        if (onUpdateUrlMapping && Object.keys(urlMapping).length > 0) {
+          onUpdateUrlMapping(urlMapping);
+        }
 
         if (onSaveContent) {
           onSaveContent(cleanedPlan);
@@ -198,6 +204,9 @@ const StudyPlan = ({
         setLocalSynthesis(newStudyPlan);
         setEditableSynthesis(newStudyPlan);
         
+        if (onUpdateUrlMapping && Object.keys(urlMapping).length > 0) {
+          onUpdateUrlMapping(urlMapping);
+        }
         // Update parent content if onSaveContent is provided
         if (onSaveContent) {
           onSaveContent(newStudyPlan);
@@ -215,7 +224,7 @@ const StudyPlan = ({
         setIsApiUpdate(false);
       }, 500);
     }
-  }, [confirmedResearchIdea, literatureSynthesis, researchGoals, onUpdateReferences, onSaveContent]);
+  }, [confirmedResearchIdea, literatureSynthesis, researchGoals, onUpdateReferences,onUpdateUrlMapping, onSaveContent]);
 
   // Simplified handler for saving edited content
   const handleSaveSynthesis = (editedContent) => {

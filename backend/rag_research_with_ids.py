@@ -6,6 +6,7 @@ from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
 from langchain_core.output_parsers import StrOutputParser, JsonOutputParser, CommaSeparatedListOutputParser
+from utils.logging import log_rag_operation
 
 # Import necessary functions from the cleaned RAG module
 from utils.rag_basic import (
@@ -73,12 +74,14 @@ class ImprovedResearchRAGSystem:
         # If we don't have this LLM configuration cached, create and cache it
         if cache_key not in self._llm_cache:
             print(f"🔄 Creating new LLM instance with model={model_name}, temp={temperature}")
+            log_rag_operation(f"🔄 Creating new LLM instance with model={model_name}, temp={temperature}")
             self._llm_cache[cache_key] = ChatOpenAI(
                 model_name=model_name,
                 temperature=temperature
             )
         else:
             print(f"✓ Using cached LLM instance: {cache_key}")
+            log_rag_operation(f"✓ Using cached LLM instance: {cache_key}")
             
         return self._llm_cache[cache_key]
     
@@ -109,6 +112,7 @@ class ImprovedResearchRAGSystem:
         rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction})
         
         print(f"✏️ Rewritten query: '{rewritten_query}'")
+        log_rag_operation(f"✏️ Rewritten query: '{rewritten_query}'")
         return rewritten_query
     
     def _generate_targeted_search_query(
@@ -135,6 +139,7 @@ class ImprovedResearchRAGSystem:
         improvements_text = self._format_evaluation_criteria(evaluation_criteria)
         
         print(f"🎯 Generating targeted search query based on improvements...")
+        log_rag_operation(f"🎯 Generating targeted search query based on improvements...")
         
         search_expansion_prompt = ChatPromptTemplate.from_template(
             """You are helping to find academic papers that would improve a research proposal.
@@ -291,21 +296,21 @@ class ImprovedResearchRAGSystem:
         prompt = ChatPromptTemplate.from_template(prompt_template)
         prompt_value = prompt.invoke(prompt_inputs)
         
-        print("\n" + "="*50)
-        print("PROMPT SENT TO MODEL:")
-        print("="*50)
+        # print("\n" + "="*50)
+        # print("PROMPT SENT TO MODEL:")
+        # print("="*50)
         
-        # For ChatPromptTemplate, the content is in the messages
-        if hasattr(prompt_value, "messages"):
-            for message in prompt_value.messages:
-                print(f"Role: {message.type}")
-                print(f"Content: {message.content}")
-                print("-"*50)
-        else:
-            # Fallback if it's not a ChatPromptTemplate
-            print(prompt_value)
+        # # For ChatPromptTemplate, the content is in the messages
+        # if hasattr(prompt_value, "messages"):
+        #     for message in prompt_value.messages:
+        #         print(f"Role: {message.type}")
+        #         print(f"Content: {message.content}")
+        #         print("-"*50)
+        # else:
+        #     # Fallback if it's not a ChatPromptTemplate
+        #     print(prompt_value)
         
-        print("="*50 + "\n")
+        # print("="*50 + "\n")
         
         # Generate response
         response = llm.invoke(prompt_value)
@@ -524,6 +529,7 @@ class ImprovedResearchRAGSystem:
         # Generate improved research idea if requested
         if generate_new_idea and evaluation_criteria:
             print(f"🔄 Generating improved research idea based on evaluation...")
+            log_rag_operation(f"🔄 Generating improved research idea based on evaluation...")
             
             current_idea = ""
             if current_research and "research_idea" in current_research:
@@ -551,13 +557,15 @@ class ImprovedResearchRAGSystem:
             # print(f"📖 Evaluation content:", evaluation_criteria_text)    
         
         print(f"📝 Starting research pipeline for query: '{query}'")
+        log_rag_operation(f"📝 Starting research pipeline for query: '{query}'")
         
         # Step 1: Rewrite query for better retrieval
         rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction=None)
         
         # Step 2: Retrieve relevant chunks (done only once)
         print(f"🔍 Retrieving relevant chunks for all research components...")
-        context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+        log_rag_operation(f"🔍 Retrieving relevant chunks for all research components...")
+        context, base_citation_ids, required_base_citations, relevant_chunks, url_mapping = retrieve_and_prepare_citations_with_ids(
             self.vector_store, 
             rewritten_query,
             specific_file_ids=specific_file_ids,
@@ -585,6 +593,7 @@ class ImprovedResearchRAGSystem:
         
         # Step 3: Generate literature synthesis
         print(f"📚 Generating literature synthesis...")
+        log_rag_operation(f"📚 Generating literature synthesis...")
         
         if is_revision:
             literature_template = get_research_prompt('literature_exploration_revision').template
@@ -633,6 +642,7 @@ class ImprovedResearchRAGSystem:
         
         # Step 4: Generate research goals and problem statements
         print(f"🎯 Generating research goals and problem statements...")
+        log_rag_operation(f"🎯 Generating research goals and problem statements...")
         
         if is_revision:
             research_goals_template = get_research_prompt("research_goals_revision").template
@@ -681,6 +691,7 @@ class ImprovedResearchRAGSystem:
         
         # Step 5: Generate study plan
         print(f"📋 Generating study plan...")
+        log_rag_operation(f"📋 Generating study plan...")
         
         if is_revision:
             study_plan_template = get_research_prompt("study_plan_revision").template
@@ -728,6 +739,9 @@ class ImprovedResearchRAGSystem:
 
         study_plan_with_refs = process_citation_with_ids(study_plan, updated_base_citation_ids)
         results["study_plan"] = study_plan_with_refs
+        
+        # Add the URL mapping to results
+        results['url_mapping'] = url_mapping
         
         # Step 6: Return all results
         return results
@@ -779,14 +793,19 @@ class ImprovedResearchRAGSystem:
             else:
                 print("⚠️ Web search returned no results or failed")
                 web_results = "No relevant web search results found."
+                
+        # Initialize url_mapping to collect URLs
+        url_mapping = {}
         
         # If we need to generate just one component and have the prerequisites
         if prompt_type == "research_goals" and literature is not None:
             # Rewrite query
             rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
             
+            print(f"🔍 Retrieving relevant chunks for research goals component...")
+            log_rag_operation(f"🔍 Retrieving relevant research goals component...")
             # Retrieve relevant chunks
-            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+            context, base_citation_ids, required_base_citations, relevant_chunks, chunk_url_mapping = retrieve_and_prepare_citations_with_ids(
                 self.vector_store, 
                 rewritten_query, 
                 specific_file_ids=specific_file_ids,
@@ -794,9 +813,14 @@ class ImprovedResearchRAGSystem:
                 top_k=top_k
             )
             
+            # Update url_mapping with retrieved URLs
+            url_mapping.update(chunk_url_mapping)
+            
             # Format the required citations
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
+            print(f"🎯 Generating research goals and problem statements...")
+            log_rag_operation(f"🎯 Generating research goals and problem statements...")
             # Generate research goals
             research_goals_template = get_research_prompt('research_goals_revision').template
             
@@ -826,14 +850,20 @@ class ImprovedResearchRAGSystem:
             )
             
             # Process citations
-            return process_citation_with_ids(research_goals, updated_base_citation_ids)
+            formatted_output = process_citation_with_ids(research_goals, updated_base_citation_ids)
+            
+            # Return both the formatted output and URL mapping
+            return formatted_output, url_mapping
             
         elif prompt_type == "study_plan" and literature is not None and research_questions is not None:
             # Rewrite query
             rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
             
+            print(f"🔍 Retrieving relevant chunks for study plan component...")
+            log_rag_operation(f"🔍 Retrieving relevant chunks for study plan component...")
+            
             # Retrieve relevant chunks
-            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+            context, base_citation_ids, required_base_citations, relevant_chunks, chunk_url_mapping = retrieve_and_prepare_citations_with_ids(
                 self.vector_store, 
                 rewritten_query, 
                 specific_file_ids=specific_file_ids,
@@ -841,9 +871,14 @@ class ImprovedResearchRAGSystem:
                 top_k=top_k
             )
             
+            # Update url_mapping with retrieved URLs
+            url_mapping.update(chunk_url_mapping)
+            
             # Format the required citations
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
+            print(f"📋 Generating study plan...")
+            log_rag_operation(f"📋 Generating study plan...")
             # Generate study plan
             study_plan_template = get_research_prompt("study_plan_revision").template
             
@@ -874,14 +909,19 @@ class ImprovedResearchRAGSystem:
             )
             
             # Process citations
-            return process_citation_with_ids(study_plan, updated_base_citation_ids)
+            formatted_output = process_citation_with_ids(research_goals, updated_base_citation_ids)
+            
+            # Return both the formatted output and URL mapping
+            return formatted_output, url_mapping
         
         elif prompt_type == "literature_exploration":
             # Rewrite query
             rewritten_query = self._rewrite_query(query, model_name, temperature, user_instruction)
             
+            print(f"🔍 Retrieving relevant chunks for literature_exploration...")
+            log_rag_operation(f"🔍 Retrieving relevant chunks for literature_exploration...")
             # Retrieve relevant chunks
-            context, base_citation_ids, required_base_citations, relevant_chunks = retrieve_and_prepare_citations_with_ids(
+            context, base_citation_ids, required_base_citations, relevant_chunks, chunk_url_mapping = retrieve_and_prepare_citations_with_ids(
                 self.vector_store, 
                 rewritten_query, 
                 specific_file_ids=specific_file_ids,
@@ -889,11 +929,16 @@ class ImprovedResearchRAGSystem:
                 top_k=top_k
             )
             
+            # Update url_mapping with retrieved URLs
+            url_mapping.update(chunk_url_mapping)
+            
             # Format the required citations
             formatted_required_citations = ", ".join([f"[CITATION: {cid}]" for cid in required_base_citations])
             
             # Generate literature synthesis
             literature_template = get_research_prompt("literature_exploration_revision").template
+            print(f"📚 Generating literature synthesis...")
+            log_rag_operation(f"📚 Generating literature synthesis...")
             
             literature = self._generate_with_context(
                 prompt_template=literature_template,
@@ -920,7 +965,10 @@ class ImprovedResearchRAGSystem:
             )
             
             # Process citations
-            return process_citation_with_ids(literature, updated_base_citation_ids)
+            formatted_output = process_citation_with_ids(research_goals, updated_base_citation_ids)
+            
+            # Return both the formatted output and URL mapping
+            return formatted_output, url_mapping
             
         # Otherwise, run the full pipeline and return the requested component
         results = self.run_research_pipeline(
@@ -933,7 +981,7 @@ class ImprovedResearchRAGSystem:
             specific_file_metadata=specific_file_metadata,
         )
         
-        return results.get(prompt_type, "Error: Research component not generated.")
+        return results.get(prompt_type, "Error: Research component not generated."), results.get("url_mapping", {})
 
 class SimpleResearchRAG:
     """
@@ -1030,6 +1078,7 @@ class SimpleResearchRAG:
         # Combine topics into a single string
         combined_topic = ", ".join(topics) if isinstance(topics, list) else topics
         
+        log_rag_operation(f"🔄 Gathering content from prior work to spur new ideas")    
         # Retrieve relevant context from vector store
         context = self._retrieve_context(
             query=combined_topic,
@@ -1075,6 +1124,7 @@ class SimpleResearchRAG:
                 ideas_list.append(idea_text)
             
         print(f"Generated {len(ideas_list)} ideas with RAG: {ideas_list}")
+        log_rag_operation(f"Generated {len(ideas_list)} ideas with RAG")
         return ideas_list, combined_topic
 
     def evaluate_research(
@@ -1114,7 +1164,8 @@ class SimpleResearchRAG:
             
         # Combine all research components for context retrieval
         research_text = f"{research_idea} {literature_synthesis} {research_goals} {study_plan}"
-            
+        
+        log_rag_operation(f"🔄 Start evaluating current research proposal")    
         # Retrieve relevant context
         context = self._retrieve_context(
             query=research_text,
@@ -1154,7 +1205,8 @@ class SimpleResearchRAG:
             
         # Create the chain
         chain = chat_prompt | model | parser
-            
+        
+        log_rag_operation(f"🔄 Start formulating evaluation results")       
         # Run the chain
         evaluation_results = chain.invoke({
             "research_idea": research_idea,
@@ -1209,6 +1261,7 @@ class SimpleResearchRAG:
             criterion_description = criterion.get('description', '')
             query = f"{research_idea} {criterion_name} {criterion_description}"
             
+            log_rag_operation(f"🔄 Start formulating more evaluation results")    
             # Retrieve relevant context
             context = self._retrieve_context(
                 query=query,

@@ -171,6 +171,8 @@ const LiteratureExploration = ({
       }
       
       setProcessingStatus('Processing synthesis results...');
+
+      const urlMapping = synthesisData.url_mapping || {};
       
       const { mainText, references } = parseSynthesisContent(synthesisData.synthesis);
       
@@ -183,7 +185,7 @@ const LiteratureExploration = ({
       console.log("Synthesis completed successfully:", mainText);
       
       if (onSummarize) {
-        onSummarize(mainText, references);
+        onSummarize(mainText, references, urlMapping);
       }
       
     } catch (err) {

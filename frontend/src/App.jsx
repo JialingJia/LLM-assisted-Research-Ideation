@@ -23,6 +23,7 @@ import { VARIANTS, getFeatureFlagsForVariant } from './components/variants';
 import { trackPapersSelected, trackTotalPapersSelected, trackSeedIdeas, trackPipelineRun } from './components/analytics';
 import IdeaIcon from '@mui/icons-material/TipsAndUpdates';
 import ComparisonModal from './components/ComparisonModal';
+import LogDisplay from './components/LogDisplay';
 import Logo from '../public/icon.svg'
 
 // Set backend API
@@ -51,6 +52,8 @@ function App() {
   const [evaluationCriteria, setEvaluationCriteria] = useState([]);
   const [currentVariant, setCurrentVariant] = useState(VARIANTS.FULL);
   const [processingStatus, setProcessingStatus] = useState(null);
+  const [citationUrlMap, setCitationUrlMap] = useState({});
+  const [numberToCitationMap, setNumberToCitationMap] = useState({});
 
   const [processedResearchIdea, setProcessedResearchIdea] = useState('');
   const lastProcessedIdeaRef = useRef('');
@@ -948,8 +951,13 @@ function App() {
 
       if (response.ok) {
         console.log("API response:", data);
+        
+        // Store URL mapping if provided
+        if (data.url_mapping) {
+          setCitationUrlMap(data.url_mapping);
+        }
 
-        // NEW: Show auto-search results if available
+        // Show auto-search results if available
         if (data.auto_search_info) {
           const autoSearchInfo = data.auto_search_info;
           
@@ -972,6 +980,13 @@ function App() {
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
+
+        // Create mapping from number to citation ID for URL lookup
+        const newNumberToCitationMap = {};
+        refIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
         
         // Step 2: Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1084,10 +1099,20 @@ function App() {
       if (response.ok) {
         console.log("API response:", data);    
         
+        if (data.url_mapping) {
+          setCitationUrlMap(data.url_mapping);
+        }
+        
         // Step 1: Extract references and reference IDs
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
+        
+        const newNumberToCitationMap = {};
+        refIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
         
         // Step 2: Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1190,7 +1215,11 @@ function App() {
       if (response.ok) {
         console.log("API refinement response:", data);
 
-        // NEW: Show auto-search results if available
+        if (data.url_mapping) {
+          setCitationUrlMap(data.url_mapping);
+        }
+
+        // Show auto-search results if available
         if (data.auto_search_info) {
           const autoSearchInfo = data.auto_search_info;
           
@@ -1229,6 +1258,12 @@ function App() {
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
+
+        const newNumberToCitationMap = {};
+        refIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
         
         // Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1280,6 +1315,18 @@ function App() {
     }
   };
 
+  // Handle updating URL mapping from any source
+  const handleUpdateUrlMapping = (newUrlMapping) => {
+    if (!newUrlMapping || Object.keys(newUrlMapping).length === 0) return;
+    
+    setCitationUrlMap(prevMap => ({
+      ...prevMap,
+      ...newUrlMapping
+    }));
+    
+    console.log('Updated URL mapping:', newUrlMapping);
+  };
+
   // Handler for saving literature synthesis
   const handleSummarize = (synthesis, refs) => {
     console.log('Summarizing literature with content:', synthesis?.length);
@@ -1308,6 +1355,14 @@ function App() {
       setAllReferences(mergedRefs);
       setReferences(mergedRefs);
     }
+
+    if (urlMapping) {
+        setCitationUrlMap(prevMap => ({
+            ...prevMap,
+            ...urlMapping
+        }));
+    }
+    
   };
 
   // Handler for saving edited research goals
@@ -1336,7 +1391,7 @@ function App() {
               <img src={Logo} alt="GrantSmith Logo" style={{ width: 40, height: 40 }} />
               GrantSmith
             </Typography>
-            <Typography level="body-mx" sx={{ mb: 0 }}>
+            <Typography level="body-mx" sx={{ mb: 0, color: 'black'}}>
               An AI-powered assistant that helps researchers craft compelling grant proposals
             </Typography>
           </Box>
@@ -1476,6 +1531,7 @@ function App() {
               setAllReferences(mergedRefs);
               setReferences(mergedRefs);
             }}
+            onUpdateUrlMapping={handleUpdateUrlMapping}
             allowContentEditing={featureFlags.allowContentEditing}
             allowLLMInstructions={featureFlags.allowLLMInstructions}
             showCompareButton={true}
@@ -1504,6 +1560,7 @@ function App() {
               setAllReferences(mergedRefs);
               setReferences(mergedRefs);
             }}
+            onUpdateUrlMapping={handleUpdateUrlMapping}
             allowContentEditing={featureFlags.allowContentEditing}
             allowLLMInstructions={featureFlags.allowLLMInstructions}
             showCompareButton={true}
@@ -1559,10 +1616,14 @@ function App() {
                     references={formattedContents.references}
                     selectedQuestions={selectedQuestions}
                     currentVariant={currentVariant}
+                    citationUrlMap={citationUrlMap}
+                    numberToCitationMap={numberToCitationMap}
                   />
                 </Sheet>
               </Box>
       </Box>
+
+      <LogDisplay />
 
       <ComparisonModal
         open={comparisonModalOpen}

@@ -31,7 +31,7 @@ class SemanticScholarSearch:
         """
         if fields is None:
             fields = ['paperId', 'title', 'authors', 'abstract', 'year', 
-                      'venue', 'url', 'citationCount', 'openAccessPdf', 'publicationVenue']
+                      'venue', 'url', 'citationCount', 'openAccessPdf', 'externalIds', 'publicationVenue']
         
         endpoint = f"{self.base_url}/paper/search"
         params = {
@@ -172,13 +172,28 @@ class SemanticScholarSearch:
         
         for paper in papers:
             authors = [author.get("name", "") for author in paper.get("authors", [])]
-            pdf_url_1 = paper.get("openAccessPdf", {}) or {}
+            # pdf_url_1 = paper.get("openAccessPdf", {}) or {}
             # pdf_url_2 = paper.get("publicationVenue", {}) or {}
             
-            # Get the PDF URL
             pdf_link = ""
-            if isinstance(pdf_url_1, dict) and "url" in pdf_url_1:
-                pdf_link = pdf_url_1["url"]
+            
+            # Get the PDF URL
+            
+            # 1. If no PDF link but we have arXiv ID, create one directly
+            external_ids = paper.get("externalIds", {})
+            # print(external_ids)
+            if "ArXiv" in external_ids:
+                arxiv_id = external_ids["ArXiv"]
+                pdf_link = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
+                    
+            # 2. First try openAccessPdf from Semantic Scholar
+            if not pdf_link:
+                open_access_pdf = paper.get("openAccessPdf", {})
+                pdf_link = open_access_pdf["url"]
+            
+            # 3. User Semantic Scholar link   
+            if not pdf_link:
+                pdf_link = paper.get("url", "")
             
             formatted_paper = {
                 # "Id": paper.get("paperId", ""),
@@ -187,9 +202,10 @@ class SemanticScholarSearch:
                 "Year": paper.get("year", "Unknown year"),
                 "Citations": paper.get("citationCount", 0),
                 "Venue": paper.get("venue", "Unknown venue"),
-                "URL": pdf_link if pdf_link else paper.get("url", ""),
-                # "URL": pdf_url.get("url", ""),
-                "Abstract": paper.get("abstract", "Abstract not available")
+                # "URL": pdf_link if pdf_link else paper.get("url", ""),
+                "URL": pdf_link,
+                "Abstract": paper.get("abstract", "Abstract not available"),
+                "arxivId": paper.get("externalIds", {}).get("arxiv") if isinstance(paper.get("externalIds", {}), dict) else None
             }
             formatted_papers.append(formatted_paper)
         return formatted_papers

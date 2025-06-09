@@ -7,6 +7,7 @@ import tiktoken
 from tqdm import tqdm
 import time
 import re
+from utils.logging import log_rag_operation
 
 def extract_text_with_pypdf(pdf_path):
 
@@ -367,6 +368,14 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
     # Get all PDF files in the directory
     all_pdf_files = get_pdf_files_from_directory(pdf_dir)
     
+    # Get all abstract-only JSON files
+    abstract_only_files = []
+    for filename in os.listdir(pdf_dir):
+        if filename.endswith("_abstract_only.json"):
+            abstract_only_files.append(os.path.join(pdf_dir, filename))
+            
+    print(f"📚 Found {len(abstract_only_files)} abstract-only files")
+    
     # Filter to only new or modified PDFs
     new_or_modified_pdfs = []
     for pdf_path in all_pdf_files:
@@ -383,11 +392,27 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         
         new_or_modified_pdfs.append(pdf_path)
     
-    print(f"🆕 Found {len(new_or_modified_pdfs)} new or modified PDFs to process")
+    # Filter to only new abstract-only files
+    new_abstract_files = []
+    for abstract_path in abstract_only_files:
+        file_stat = os.stat(abstract_path)
+        file_size = file_stat.st_size
+        
+        abstract_basename = os.path.basename(abstract_path)
+        
+        # Check if file exists in log with same size
+        if (abstract_basename in processed_pdfs and 
+            processed_pdfs[abstract_basename].get('size') == file_size):
+            print(f"⏩ Skipping already processed abstract: {abstract_basename}")
+            continue
+        
+        new_abstract_files.append(abstract_path)
+    
+    print(f"🆕 Found {len(new_or_modified_pdfs)} new or modified PDFs and {len(new_abstract_files)} new abstract files to process")
     
     # If no new PDFs to process, return an empty list
-    if not new_or_modified_pdfs:
-        print("ℹ️ No new PDFs to process")
+    if not new_or_modified_pdfs and not new_abstract_files:
+        print("ℹ️ No new files to process")
         return []
     
     # Extract text only from new or modified PDFs
@@ -415,11 +440,13 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
             "authors": metadata.get('authors', ''),
             "year": metadata.get('year', ''),
             "citations": metadata.get('citations', ''),
-            "venue": metadata.get('venue', '')
+            "venue": metadata.get('venue', ''),
+            "is_full_text": True
         }
         
         # Split text into chunks
         print(f"🔍 Splitting {os.path.basename(pdf_path)} into chunks...")
+        # log_rag_operation(f"🔍 Splitting {os.path.basename(pdf_path)} into chunks...")
         
         if structure_aware:
             chunks = split_text_with_structure_awareness(
@@ -469,6 +496,85 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
             'processed_time': time.time(),
             'output_path': output_path
         }
+        
+    # Process abstract-only files
+    for abstract_path in new_abstract_files:
+        try:
+            with open(abstract_path, 'r', encoding='utf-8') as f:
+                metadata = json.load(f)
+            
+            # Skip if not an abstract-only file (additional check)
+            if not metadata.get('is_abstract_only', False):
+                continue
+                
+            title = metadata.get('title', os.path.basename(abstract_path))
+            abstract = metadata.get('abstract', '')
+            
+            if not abstract:
+                print(f"⚠️ Skipping {os.path.basename(abstract_path)} - no abstract available")
+                continue
+                
+            # Create formatted abstract text
+            abstract_text = f"TITLE: {title}\n\n"
+            if metadata.get('authors'):
+                abstract_text += f"AUTHORS: {metadata.get('authors')}\n\n"
+            if metadata.get('year'):
+                abstract_text += f"YEAR: {metadata.get('year')}\n\n"
+            if metadata.get('venue'):
+                abstract_text += f"VENUE: {metadata.get('venue')}\n\n"
+            abstract_text += f"ABSTRACT:\n{abstract}\n\n"
+            abstract_text += "[FULL TEXT NOT AVAILABLE]"
+            
+            # Create document metadata
+            doc_metadata = {
+                "source": abstract_path,
+                "title": title,
+                "url": metadata.get('url', ''),
+                "authors": metadata.get('authors', ''),
+                "year": metadata.get('year', ''),
+                "citations": metadata.get('citations', ''),
+                "venue": metadata.get('venue', ''),
+                "is_abstract_only": True,
+                "is_full_text": False
+            }
+            
+            # Create a single chunk for the abstract
+            chunk = Document(
+                page_content=abstract_text,
+                metadata=doc_metadata
+            )
+            
+            # Save the abstract chunk
+            abstract_basename = os.path.splitext(os.path.basename(abstract_path))[0]
+            output_path = os.path.join(output_dir, f"{abstract_basename}_chunks.json")
+            
+            # Convert Document object to dictionary for saving
+            chunk_dict = {
+                "page_content": chunk.page_content,
+                "metadata": chunk.metadata
+            }
+            
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump([chunk_dict], f, indent=2)  # Note: list with single item
+                
+            print(f"✅ Saved abstract-only chunk to {output_path}")
+            all_documents.append(chunk)
+            
+            # Update processed abstracts log
+            file_stat = os.stat(abstract_path)
+            abstract_basename = os.path.basename(abstract_path)
+            
+            processed_pdfs[abstract_basename] = {
+                'size': file_stat.st_size,
+                'mtime': file_stat.st_mtime,
+                'chunks': 1,  # Always 1 chunk for abstract-only
+                'processed_time': time.time(),
+                'output_path': output_path,
+                'is_abstract_only': True
+            }
+            
+        except Exception as e:
+            print(f"❌ Error processing abstract file {abstract_path}: {e}")
     
     # Save updated processed PDFs log
     try:
@@ -487,6 +593,7 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         existing_summary = {
             "total_documents": 0,
             "papers_processed": 0,
+            "abstracts_processed": 0,
             "chunk_size": chunk_size,
             "chunk_overlap": chunk_overlap,
             "document_sources": []
@@ -503,10 +610,12 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         summary = {
             "total_documents": existing_summary.get("total_documents", 0) + len(all_documents),
             "papers_processed": existing_summary.get("papers_processed", 0) + len(new_or_modified_pdfs),
+            "abstracts_processed": existing_summary.get("abstracts_processed", 0) + len(new_abstract_files),
             "chunk_size": chunk_size,
             "chunk_overlap": chunk_overlap,
             "document_sources": existing_summary.get("document_sources", []) + 
-                              [pdf_path for pdf_path in new_or_modified_pdfs]
+                              [pdf_path for pdf_path in new_or_modified_pdfs] +
+                              [abstract_path for abstract_path in new_abstract_files]
         }
         
         with open(summary_path, 'w', encoding='utf-8') as f:
@@ -514,24 +623,12 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
             
         print(f"\n📊 Processing summary:")
         print(f"• New papers processed: {len(new_or_modified_pdfs)}")
+        print(f"• New abstract-only files processed: {len(new_abstract_files)}")
         print(f"• New chunks created: {len(all_documents)}")
         print(f"• Total papers processed (including previous runs): {summary['papers_processed']}")
+        print(f"• Total abstract-only processed: {summary['abstracts_processed']}")
         print(f"• Total chunks: {summary['total_documents']}")
         print(f"• Summary saved to: {summary_path}")
-        
-    # Return new processed data message to frontend
-    # new_document_titles = []
-    # for pdf_path in new_or_modified_pdfs:
-    #     metadata = load_metadata_for_pdf(pdf_path)
-    #     title = metadata.get('title', os.path.basename(pdf_path))
-    #     new_document_titles.append(title)
-    
-    # processed_message = {
-    #     "total_new_documents": len(new_or_modified_pdfs),
-    #     "new_documents_title": new_document_titles,
-    #     "chunk_count": len(all_documents),
-    #     "output_directory": output_dir
-    # }
     
     return all_documents
 

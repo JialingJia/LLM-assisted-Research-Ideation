@@ -5,7 +5,8 @@ import {
   Button,
   Stack,
   Divider,
-  IconButton
+  IconButton,
+  Link
 } from '@mui/joy';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
@@ -18,6 +19,8 @@ const SelectionSidebar = ({
   selectedArticles = [],
   literatureSynthesis = '',
   references = '',
+  citationUrlMap = {},
+  numberToCitationMap = {},
   selectedQuestions = [],
   researchGoals = '',
   studyPlan = '',
@@ -54,10 +57,13 @@ const SelectionSidebar = ({
         // If the line already has a numerical index, preserve it
         const index = indexMatch[1];
         const content = indexMatch[2];
+        const citationId = numberToCitationMap[index];
+        const url = citationId && citationUrlMap[citationId] ? citationUrlMap[citationId] : '';
         processedRefs.push({
           index: parseInt(index, 10),
           content: content.trim(),
-          full: line
+          full: line,
+          url
         });
       } else {
         // If no numerical index found, log a warning
@@ -66,7 +72,8 @@ const SelectionSidebar = ({
         processedRefs.push({
           index: 999, // Placeholder
           content: line.trim(),
-          full: line
+          full: line,
+          url
         });
       }
     }
@@ -75,10 +82,10 @@ const SelectionSidebar = ({
     processedRefs.sort((a, b) => a.index - b.index);
     
     // Convert to strings for display
-    const formattedRefs = processedRefs.map(ref => `[${ref.index}] ${ref.content}`);
+    // const formattedRefs = processedRefs.map(ref => `[${ref.index}] ${ref.content}`);
     
-    setFormattedReferencesList(formattedRefs);
-  }, [references]);
+    setFormattedReferencesList(processedRefs);
+  }, [references, citationUrlMap, numberToCitationMap]);
 
   // Toggle expansion state
   const toggleExpansion = () => {
@@ -269,7 +276,23 @@ const SelectionSidebar = ({
                       wordBreak: 'break-word'
                     }}
                   >
-                    {ref}
+                    [{ref.index}] {ref.content}
+                    {ref.url && (
+                      <Link
+                        href={ref.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        sx={{ 
+                          ml: 1,
+                          fontSize: '0.75rem',
+                          fontWeight: 'medium',
+                          color: 'primary.600',
+                          display: 'inline-block'
+                        }}
+                      >
+                        [PDF]
+                      </Link>
+                    )}
                   </Typography>
                 ))}
               </Box>

@@ -4,6 +4,7 @@ import json
 import re
 from urllib.parse import urlparse
 from time import sleep
+from utils.logging import log_rag_operation
 
 def download_pdf(url, save_dir="downloaded_papers", filename=None, retries=3):
     """
@@ -183,23 +184,26 @@ def download_papers_with_metadata(paper_list, save_dir="downloaded_papers"):
     
     new_downloads = []
     skipped_files = []
+    abstract_only_files = []
     
     for i, paper in enumerate(paper_list):
-        if not paper.get('URL'):
-            print(f"Skipping paper {i+1}/{len(paper_list)}: No URL provided")
+        if not paper.get('URL') and not paper.get('Abstract'):
+            print(f"Skipping paper {i+1}/{len(paper_list)}: No URL or Abstract provided")
+            log_rag_operation(f"Skipping paper {i+1}/{len(paper_list)}: No URL or Abstract provided", level='WARNING')
             continue
             
         title = paper.get('Title', f'Unknown_Paper_{i}')
         authors = paper.get('Authors', '')
         year = paper.get('Year', '')
         url = paper.get('URL', '')
+        abstract = paper.get('Abstract', '')
         
         # Create unique keys for duplicate checking
         metadata_key = f"{title}|{authors}|{year}".lower()
-        url_key = url.lower()
+        url_key = url.lower() if url else ""
         
         # Check if paper already exists by metadata or exact URL
-        existing_entry = existing_papers.get(metadata_key) or existing_papers.get(url_key)
+        existing_entry = existing_papers.get(metadata_key) or (url_key and existing_papers.get(url_key))
         
         if existing_entry:
             file_path = existing_entry.get('file_path', '')
@@ -211,32 +215,68 @@ def download_papers_with_metadata(paper_list, save_dir="downloaded_papers"):
                 print(f"File listed in summary but not found on disk: {file_path}")
                 # Will re-download since the file doesn't exist
         
-        # If we get here, we need to download the paper
-        # Use simple filename creation instead of sanitize_filename
+        # Create simple filename based on title
         filename = create_simple_filename(title, i)
         
-        # Check if a file with this exact name already exists
-        output_file_path = os.path.join(save_dir, filename)
-        if os.path.exists(output_file_path):
-            # Add a unique suffix to prevent overwriting
-            base_name = os.path.splitext(filename)[0]
-            counter = 1
-            while os.path.exists(os.path.join(save_dir, f"{base_name}_{counter}.pdf")):
-                counter += 1
-            filename = f"{base_name}_{counter}.pdf"
-        
-        print(f"Downloading {i+1}/{len(paper_list)}: {title}")
-        file_path = download_pdf(url=url, save_dir=save_dir, filename=filename)
-        
+        # If no URL but has abstract, go straight to abstract-only
+        if not url and abstract:
+            # Create an abstract-only JSON file
+            abstract_filename = os.path.splitext(filename)[0] + "_abstract_only.json"
+            abstract_file_path = os.path.join(save_dir, abstract_filename)
+            
+            # Create metadata for abstract-only file
+            metadata = {
+                "title": title,
+                "url": "",
+                "authors": authors,
+                "year": year,
+                "citations": paper.get('Citations', ''),
+                "venue": paper.get('Venue', ''),
+                "abstract": abstract,
+                "is_abstract_only": True
+            }
+            
+            # Save abstract-only JSON
+            with open(abstract_file_path, 'w', encoding='utf-8') as f:
+                json.dump(metadata, f, indent=4)
+            
+            print(f"ℹ️ No URL provided, created abstract-only file: {abstract_filename}")
+            log_rag_operation(f"ℹ️ No URL provided, created abstract-only file: {abstract_filename}", level='WARNING')
+            
+            # Add to abstract-only files list
+            abstract_only_files.append({
+                "file_path": abstract_file_path,
+                "metadata": metadata
+            })
+            continue  # Skip to next paper
+            
+        # If URL exists, try to download
+        file_path = None
+        if url:
+            # Make sure output path is defined before download attempt
+            output_file_path = os.path.join(save_dir, filename)
+            if os.path.exists(output_file_path):
+                # Add a unique suffix to prevent overwriting
+                base_name = os.path.splitext(filename)[0]
+                counter = 1
+                while os.path.exists(os.path.join(save_dir, f"{base_name}_{counter}.pdf")):
+                    counter += 1
+                filename = f"{base_name}_{counter}.pdf"
+            
+            print(f"Downloading {i+1}/{len(paper_list)}: {title}")
+            log_rag_operation(f"Downloading {i+1}/{len(paper_list)}: {title}")
+            file_path = download_pdf(url=url, save_dir=save_dir, filename=filename)
+            
         if file_path:
-            # Create metadata dictionary with all available fields
+            # PDF download successful - create metadata
             metadata = {
                 "title": title,
                 "url": url,
                 "authors": authors,
                 "year": year,
                 "citations": paper.get('Citations', ''),
-                "venue": paper.get('Venue', '')
+                "venue": paper.get('Venue', ''),
+                "abstract": abstract
             }
             
             # Save metadata to JSON file with same base name as the paper
@@ -250,13 +290,47 @@ def download_papers_with_metadata(paper_list, save_dir="downloaded_papers"):
                 "file_path": file_path,
                 "metadata": metadata
             })
+        elif abstract:
+            # PDF download failed but abstract is available - create abstract-only file
+            abstract_filename = os.path.splitext(filename)[0] + "_abstract_only.json"
+            abstract_file_path = os.path.join(save_dir, abstract_filename)
+            
+            # Create metadata for abstract-only file
+            metadata = {
+                "title": title,
+                "url": url,
+                "authors": authors,
+                "year": year,
+                "citations": paper.get('Citations', ''),
+                "venue": paper.get('Venue', ''),
+                "abstract": abstract,
+                "is_abstract_only": True
+            }
+            
+            # Save abstract-only JSON
+            with open(abstract_file_path, 'w', encoding='utf-8') as f:
+                json.dump(metadata, f, indent=4)
+            
+            print(f"ℹ️ PDF download failed, saved abstract-only: {abstract_filename}")
+            log_rag_operation(f"ℹ️ PDF download failed, saved abstract-only: {abstract_filename}", level='WARNING')
+            
+            # Add to abstract-only files list
+            abstract_only_files.append({
+                "file_path": abstract_file_path,
+                "metadata": metadata
+            })
+        else:
+            print(f"❌ Failed to download paper and no abstract available: {title}")
     
-    # Merge new downloads with previously recorded papers, avoiding duplicates
+    # Merge new downloads with previously recorded papers
     # Create a set of existing file paths for fast lookup
     existing_file_paths = {item.get('file_path', '') for item in all_recorded_papers}
     
+    # Add all new records (both PDF downloads and abstract-only)
+    all_new_records = new_downloads + abstract_only_files
+    
     # Add only unique new downloads
-    for download in new_downloads:
+    for download in all_new_records:
         if download['file_path'] not in existing_file_paths:
             all_recorded_papers.append(download)
             existing_file_paths.add(download['file_path'])
@@ -266,9 +340,12 @@ def download_papers_with_metadata(paper_list, save_dir="downloaded_papers"):
     with open(summary_path, 'w', encoding='utf-8') as f:
         json.dump(all_recorded_papers, f, indent=4)
     
-    message = len(new_downloads)
+    message = len(new_downloads) + len(abstract_only_files)
     
-    print(f"\nDownload summary: {message} new papers downloaded, {len(skipped_files)} papers already existed")
+    print(f"\nDownload summary:")
+    print(f"- {len(new_downloads)} new PDFs downloaded")
+    print(f"- {len(abstract_only_files)} abstract-only records created")
+    print(f"- {len(skipped_files)} papers already existed")
     print(f"Total papers in summary: {len(all_recorded_papers)}")
     print(f"Summary saved to: {summary_path}")
     

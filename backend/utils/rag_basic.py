@@ -7,6 +7,7 @@ from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_chroma import Chroma
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
+from utils.logging import log_rag_operation
 
 def load_processed_chunks(processed_dir="../processed_chunks"):
     """Load all processed chunks from the processed directory."""
@@ -630,7 +631,7 @@ def retrieve_and_prepare_citations(
 def retrieve_and_prepare_citations_with_ids(
     vector_store, 
     query, 
-    specific_file_ids=None,  # Changed from specific_file_id
+    specific_file_ids=None,
     specific_file_metadata=None,
     top_k=5,
     exclude_references=True
@@ -660,6 +661,7 @@ def retrieve_and_prepare_citations_with_ids(
     specific_file_ids = [fid for fid in specific_file_ids if fid and str(fid).strip()]
     
     print(f"🔍 Processing specific_file_ids: {specific_file_ids}")
+    log_rag_operation(f"🔍 Processing specific_file_ids: {specific_file_ids}")
         
     retriever_kwargs = {"k": top_k}
     
@@ -672,6 +674,7 @@ def retrieve_and_prepare_citations_with_ids(
     # Step 1: Get the relevant chunks based on vector similarity
     retriever = vector_store.as_retriever(search_kwargs=retriever_kwargs)
     relevant_chunks = retriever.invoke(query)
+    log_rag_operation(f"🔍 Starting retrieval for query: '{query}'")
     
     # Preserve the similarity scores from the retriever if available
     similarity_scores = {}
@@ -684,6 +687,7 @@ def retrieve_and_prepare_citations_with_ids(
             similarity_scores[hash(chunk.page_content)] = 1.0 - (i * (1.0 / len(relevant_chunks)))
     
     print(f"🔍 Retrieved {len(relevant_chunks)} relevant chunks via similarity search")
+    log_rag_operation(f"🔍 Retrieved {len(relevant_chunks)} relevant chunks via similarity search")
     
     # Step 2: Get specific file chunks if requested
     specific_file_chunks = []
@@ -773,6 +777,7 @@ def retrieve_and_prepare_citations_with_ids(
                 similarity_scores[content_hash] = 0.7
         
         print(f"📄 Retrieved {len(specific_file_chunks)} chunks from specified file")
+        log_rag_operation(f"📄 Retrieved {len(specific_file_chunks)} chunks from specified file")
     
     # Step 3: Combine both sets of chunks, removing duplicates
     combined_chunks = []
@@ -792,6 +797,7 @@ def retrieve_and_prepare_citations_with_ids(
     )
     
     print(f"🔄 Combined total: {len(combined_chunks)} unique chunks, ranked by relevance")
+    log_rag_operation(f"🔄 Combined total: {len(combined_chunks)} unique chunks, ranked by relevance")
     
     # Step 5: Create a mapping from chunks to their original citation_ids and from original citation_ids to base citation_ids
     chunk_to_orig_cid = {}
@@ -800,6 +806,7 @@ def retrieve_and_prepare_citations_with_ids(
     # Step 6: Ensure all chunks have citation_ids and create base citation_ids
     base_citation_ids = {}  # Maps base_citation_id to reference information
     required_base_citation_ids = []  # List of base_citation_ids that must be included
+    url_mapping = {}
     
     for chunk in combined_chunks:
         # Check if chunk already has a citation_id
@@ -831,6 +838,11 @@ def retrieve_and_prepare_citations_with_ids(
             authors = chunk.metadata.get('authors', 'Unknown Authors')
             year = chunk.metadata.get('year', '')
             venue = chunk.metadata.get('venue', '')
+            url = chunk.metadata.get('url', '')
+            
+            # Store URL in mapping if found
+            if url and base_citation_id not in url_mapping:
+                url_mapping[base_citation_id] = url
             
             # Create reference string
             reference = f"{authors} ({year}). {title}"
@@ -852,7 +864,7 @@ def retrieve_and_prepare_citations_with_ids(
         truncated_ref = ref[:80] + "..." if len(ref) > 80 else ref
         print(f"[{cid}] -> {truncated_ref}")
     
-    return formatted_context, base_citation_ids, required_base_citation_ids, combined_chunks
+    return formatted_context, base_citation_ids, required_base_citation_ids, combined_chunks, url_mapping
 
 def process_citations(answer_text: str, citation_numbers: Dict[int, str]) -> str:
     """
@@ -954,10 +966,13 @@ def perform_web_search(query: str) -> Optional[str]:
     """
     try:
         print(f"🔍 Performing web search with query: '{query}'")
+        log_rag_operation(f"🔍 Performing web search with query: '{query}'")
         ddg_search = DuckDuckGoSearchAPIWrapper()
         web_results = ddg_search.run(query)
         print(f"🌐 Retrieved web results ({len(web_results)} characters)")
+        log_rag_operation(f"🌐 Retrieved web results ({len(web_results)} characters)")
         return web_results
     except Exception as e:
         print(f"⚠️ Web search failed: {str(e)}")
+        log_rag_operation(f"⚠️ Web search failed: {str(e)}", level='WARNING')
         return None

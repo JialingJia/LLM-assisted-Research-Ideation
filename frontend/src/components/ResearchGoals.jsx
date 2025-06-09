@@ -13,6 +13,7 @@ import CompareButton from './CompareButton';
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const ResearchGoals = ({
+  onUpdateUrlMapping = null,
   selectedQuestions = [],
   onToggleQuestion,
   onSync,
@@ -154,6 +155,8 @@ const ResearchGoals = ({
       // Get the updated content
       const newResearchGoals = data['research questions'] || '';
       
+      const urlMapping = data.url_mapping || {};
+      
       // Check for references section
       const hasReferencesSection = /References:[\s\S]*$/i.test(newResearchGoals);
       
@@ -171,6 +174,10 @@ const ResearchGoals = ({
           onUpdateReferences(extractedRefs);
         }
 
+        if (onUpdateUrlMapping && Object.keys(urlMapping).length > 0) {
+          onUpdateUrlMapping(urlMapping);
+        }
+
         if (onSaveContent) {
           onSaveContent(cleanedGoals);
         }
@@ -180,7 +187,11 @@ const ResearchGoals = ({
         setIsApiUpdate(true);
         setLocalSynthesis(newResearchGoals);
         setEditableSynthesis(newResearchGoals);
-        
+
+        if (onUpdateUrlMapping && Object.keys(urlMapping).length > 0) {
+          onUpdateUrlMapping(urlMapping);
+        }
+
         // Update parent content if onSaveContent is provided
         if (onSaveContent) {
           onSaveContent(newResearchGoals);
@@ -198,7 +209,7 @@ const ResearchGoals = ({
         setIsApiUpdate(false);
       }, 500);
     }
-  });
+  }, [confirmedResearchIdea, literatureSynthesis, onUpdateReferences, onUpdateUrlMapping, onSaveContent]);
 
   // Handler for saving edited synthesis
   const handleSaveSynthesis = (editedContent) => {

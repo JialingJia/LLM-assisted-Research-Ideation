@@ -43,10 +43,16 @@ Literature Synthesis:
 
 # 1.1. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_REVISION = f"""
-You are revising an existing literature synthesis. Do not use markdown formatting.
+You are revising an existing literature synthesis. Please only generate the new literature synthesis based on the following instructions and do not use markdown formatting.
 
-Previous Version:
+Previous Version of Literature Synthesis:
 {{literature}}
+
+Research Goals and Problem Statements:
+{{research_questions}}
+
+Study Plan:
+{{study_plan}}
 
 Suggested Revisions:
 {{evaluation_criteria}}
@@ -107,12 +113,16 @@ Research Goals and Problem Statements:
 
 # 2.0. Research Goals & Problem Statements Prompt
 RESEARCH_GOALS_PROMPT_REVISION = f"""
-You are revising an existing research goal. Do not use markdown formatting.
+You are revising an existing research goal. Please only generate the new research goal and corresponding research questions based on the following instructions and do not use markdown formatting.
 
-Previous Version:
+literature Synthesis: 
 {{literature}}
 
+Previous Version of Research Goals and Problem Statements:
 {{research_questions}}
+
+Study Plan:
+{{study_plan}}
 
 Suggested Revisions:
 {{evaluation_criteria}}
@@ -175,13 +185,15 @@ Study Plan:
 
 # 3.0. Study Plan Development Prompt
 STUDY_PLAN_PROMPT_REVISION = f"""
-You are revising an existing study plan. Do not use markdown formatting.
+You are revising an existing study plan. Please only generate the new study plan based on the following instructions and do not use markdown formatting.
 
-Previous Version:
+literature Synthesis: 
 {{literature}}
 
+Research Goals and Problem Statements:
 {{research_questions}}
 
+Previous Version of Study Plan:
 {{study_plan}}
 
 Suggested Revision:
@@ -359,6 +371,8 @@ def get_revision_literature_prompt() -> PromptTemplate:
             "question", 
             "required_citations", 
             "literature",
+            "research_questions",
+            "study_plan",
             "evaluation_criteria",
             "user_instruction",
             "web_results"
@@ -375,6 +389,7 @@ def get_revision_research_goals_prompt() -> PromptTemplate:
             "required_citations", 
             "literature",
             "research_questions",
+            "study_plan",
             "evaluation_criteria",
             "user_instruction",
             "web_results"

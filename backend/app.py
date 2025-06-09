@@ -54,9 +54,9 @@ def serve_react(path):
     return send_from_directory(REACT_BUILD_DIR, 'index.html')
 
 # Configure CORS properly
-CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
-                    "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
-# CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
+# CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
+#                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
+CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
 
 # HELPER FUNCTIONS
@@ -575,6 +575,8 @@ def generate_synthesis():
             model_name="gpt-4o-mini",
             # model_name="gpt-4.1-nano",
             literature=literature,
+            research_questions=researchgoals,
+            study_plan=studyplan,
             user_instruction=instruction,
             temperature=0.6,
             top_k=5,
@@ -630,9 +632,10 @@ def generate_questions():
             user_instruction=instruction,
             literature=literature,
             research_questions=researchgoals,
+            study_plan=studyplan,
             temperature=0.6,
             top_k=2,
-            word_limit=100,
+            word_limit=150,
             use_web_search=True,
             specific_file_ids=specific_file_ids
         )

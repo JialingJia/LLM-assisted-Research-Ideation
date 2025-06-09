@@ -256,7 +256,7 @@ class ImprovedResearchRAGSystem:
         
         # Add word limit if specified
         word_limit_text = ""
-        if word_limit is not None:
+        if word_limit:
             word_limit_text = f"\n\nIMPORTANT: Limit your response to approximately {word_limit} words."
         
         # Create prompt value based on available inputs
@@ -296,21 +296,21 @@ class ImprovedResearchRAGSystem:
         prompt = ChatPromptTemplate.from_template(prompt_template)
         prompt_value = prompt.invoke(prompt_inputs)
         
-        # print("\n" + "="*50)
-        # print("PROMPT SENT TO MODEL:")
-        # print("="*50)
+        print("\n" + "="*50)
+        print("PROMPT SENT TO MODEL:")
+        print("="*50)
         
-        # # For ChatPromptTemplate, the content is in the messages
-        # if hasattr(prompt_value, "messages"):
-        #     for message in prompt_value.messages:
-        #         print(f"Role: {message.type}")
-        #         print(f"Content: {message.content}")
-        #         print("-"*50)
-        # else:
-        #     # Fallback if it's not a ChatPromptTemplate
-        #     print(prompt_value)
+        # For ChatPromptTemplate, the content is in the messages
+        if hasattr(prompt_value, "messages"):
+            for message in prompt_value.messages:
+                print(f"Role: {message.type}")
+                print(f"Content: {message.content}")
+                print("-"*50)
+        else:
+            # Fallback if it's not a ChatPromptTemplate
+            print(prompt_value)
         
-        # print("="*50 + "\n")
+        print("="*50 + "\n")
         
         # Generate response
         response = llm.invoke(prompt_value)
@@ -832,6 +832,7 @@ class ImprovedResearchRAGSystem:
                 user_instruction=user_instruction,
                 literature=literature,
                 research_questions=research_questions,
+                study_plan=study_plan,
                 word_limit=word_limit,
                 model_name=model_name,
                 temperature=temperature,
@@ -909,7 +910,7 @@ class ImprovedResearchRAGSystem:
             )
             
             # Process citations
-            formatted_output = process_citation_with_ids(research_goals, updated_base_citation_ids)
+            formatted_output = process_citation_with_ids(study_plan, updated_base_citation_ids)
             
             # Return both the formatted output and URL mapping
             return formatted_output, url_mapping
@@ -946,6 +947,8 @@ class ImprovedResearchRAGSystem:
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,
+                research_questions=research_questions,
+                study_plan=study_plan,
                 user_instruction=user_instruction,
                 word_limit=word_limit,
                 model_name=model_name,
@@ -965,7 +968,7 @@ class ImprovedResearchRAGSystem:
             )
             
             # Process citations
-            formatted_output = process_citation_with_ids(research_goals, updated_base_citation_ids)
+            formatted_output = process_citation_with_ids(literature, updated_base_citation_ids)
             
             # Return both the formatted output and URL mapping
             return formatted_output, url_mapping

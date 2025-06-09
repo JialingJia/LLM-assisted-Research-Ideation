@@ -1328,7 +1328,7 @@ function App() {
   };
 
   // Handler for saving literature synthesis
-  const handleSummarize = (synthesis, refs) => {
+  const handleSummarize = (synthesis, refs, urlMapping) => {
     console.log('Summarizing literature with content:', synthesis?.length);
     
     // If synthesis still contains a References section, extract it
@@ -1356,11 +1356,8 @@ function App() {
       setReferences(mergedRefs);
     }
 
-    if (urlMapping) {
-        setCitationUrlMap(prevMap => ({
-            ...prevMap,
-            ...urlMapping
-        }));
+    if (urlMapping && Object.keys(urlMapping).length > 0) {
+      handleUpdateUrlMapping(urlMapping);
     }
     
   };

@@ -230,6 +230,19 @@ function App() {
     saveIdeaBeforeChange();
   };
 
+  // Handle updating URL mapping from any source
+  const handleUpdateUrlMapping = (newUrlMapping) => {
+    if (!newUrlMapping || Object.keys(newUrlMapping).length === 0) return;
+    
+    setCitationUrlMap(prevMap => ({
+      ...prevMap,
+      ...newUrlMapping
+    }));
+
+    // console.log("Before update citationUrlMap:", prevMap);
+    console.log('Updated URL mapping:', newUrlMapping);
+  };
+
   // Snapshot function for individual component
   // const handleCreateSnapshot = () => {
   //   console.log('Creating snapshot before component-level action');
@@ -951,21 +964,16 @@ function App() {
 
       if (response.ok) {
         console.log("API response:", data);
-        
-        // Store URL mapping if provided
-        if (data.url_mapping) {
-          setCitationUrlMap(data.url_mapping);
-        }
 
         // Show auto-search results if available
         if (data.auto_search_info) {
           const autoSearchInfo = data.auto_search_info;
           
-          if (autoSearchInfo.found_papers > 0) {
+          if (autoSearchInfo.new_papers > 0) {
             const paperTitles = autoSearchInfo.new_papers
               .map(p => `${p.title} (${p.years})`)
               .join('; ');
-            setProcessingStatus(`✅ Auto-added ${autoSearchInfo.found_papers} recent papers: ${paperTitles}`);
+            setProcessingStatus(`✅ Auto-added ${autoSearchInfo.new_papers} recent papers: ${paperTitles}`);
           } else {
             setProcessingStatus(`ℹ️ Auto-search completed: ${autoSearchInfo.message}`);
           }
@@ -973,20 +981,13 @@ function App() {
           // Show the message for a few seconds - longer if papers were added
           setTimeout(() => {
             setProcessingStatus(null);
-          }, autoSearchInfo.found_papers > 0 ? 8000 : 4000);
+          }, autoSearchInfo.new_papers > 0 ? 8000 : 4000);
         }     
         
         // Step 1: Extract references and reference IDs
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
-
-        // Create mapping from number to citation ID for URL lookup
-        const newNumberToCitationMap = {};
-        refIds.forEach((id, index) => {
-          newNumberToCitationMap[index + 1] = id;
-        });
-        setNumberToCitationMap(newNumberToCitationMap);
         
         // Step 2: Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1018,6 +1019,14 @@ function App() {
         setAllReferences(mergedRefs);
         setReferences(mergedRefs);
         setCitationMap(newCitationMap);
+
+        // Create and update numberToCitationMap
+        const newNumberToCitationMap = {};
+        mergedRefIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
+        handleUpdateUrlMapping(data.url_mapping);
         
         // Step 8: Set formatted content
         setFormattedContents({
@@ -1097,22 +1106,12 @@ function App() {
       const data = await response.json();
 
       if (response.ok) {
-        console.log("API response:", data);    
-        
-        if (data.url_mapping) {
-          setCitationUrlMap(data.url_mapping);
-        }
+        console.log("API response:", data);
         
         // Step 1: Extract references and reference IDs
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
-        
-        const newNumberToCitationMap = {};
-        refIds.forEach((id, index) => {
-          newNumberToCitationMap[index + 1] = id;
-        });
-        setNumberToCitationMap(newNumberToCitationMap);
         
         // Step 2: Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1144,6 +1143,14 @@ function App() {
         setAllReferences(mergedRefs);
         setReferences(mergedRefs);
         setCitationMap(newCitationMap);
+          
+        // Create and update numberToCitationMap
+        const newNumberToCitationMap = {};
+        mergedRefIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
+        handleUpdateUrlMapping(data.url_mapping);
         
         // Step 8: Set formatted content
         setFormattedContents({
@@ -1213,11 +1220,7 @@ function App() {
       const data = await response.json();
 
       if (response.ok) {
-        console.log("API refinement response:", data);
-
-        if (data.url_mapping) {
-          setCitationUrlMap(data.url_mapping);
-        }
+        console.log("API refinement response:", data)
 
         // Show auto-search results if available
         if (data.auto_search_info) {
@@ -1258,12 +1261,6 @@ function App() {
         const { refsText, refIds } = extractAllReferencesFromResponse(data);
         console.log("Extracted references:", refsText);
         console.log("Reference IDs:", refIds);
-
-        const newNumberToCitationMap = {};
-        refIds.forEach((id, index) => {
-          newNumberToCitationMap[index + 1] = id;
-        });
-        setNumberToCitationMap(newNumberToCitationMap);
         
         // Remove references sections from content
         const litContent = data.literature.replace(/References:[\s\S]*$/i, '').trim();
@@ -1295,6 +1292,14 @@ function App() {
         setAllReferences(mergedRefs);
         setReferences(mergedRefs);
         setCitationMap(newCitationMap);
+
+        // Create and update numberToCitationMap
+        const newNumberToCitationMap = {};
+        mergedRefIds.forEach((id, index) => {
+          newNumberToCitationMap[index + 1] = id;
+        });
+        setNumberToCitationMap(newNumberToCitationMap);
+        handleUpdateUrlMapping(data.url_mapping);
         
         // Set formatted content
         setFormattedContents({
@@ -1313,18 +1318,6 @@ function App() {
     } finally {
       setIsPipelineRunning(false);
     }
-  };
-
-  // Handle updating URL mapping from any source
-  const handleUpdateUrlMapping = (newUrlMapping) => {
-    if (!newUrlMapping || Object.keys(newUrlMapping).length === 0) return;
-    
-    setCitationUrlMap(prevMap => ({
-      ...prevMap,
-      ...newUrlMapping
-    }));
-    
-    console.log('Updated URL mapping:', newUrlMapping);
   };
 
   // Handler for saving literature synthesis
@@ -1354,6 +1347,17 @@ function App() {
       const mergedRefs = mergeReferences(allReferences, extractedRefs);
       setAllReferences(mergedRefs);
       setReferences(mergedRefs);
+
+      // NEW CODE: Extract reference IDs from the merged references
+      const refIds = extractReferenceIds(mergedRefs);
+      
+      // Create and update numberToCitationMap
+      const newNumberToCitationMap = {};
+      refIds.forEach((id, index) => {
+        newNumberToCitationMap[index + 1] = id;
+      });
+      setNumberToCitationMap(newNumberToCitationMap);
+      console.log('Updated numberToCitationMap:', newNumberToCitationMap);
     }
 
     if (urlMapping && Object.keys(urlMapping).length > 0) {

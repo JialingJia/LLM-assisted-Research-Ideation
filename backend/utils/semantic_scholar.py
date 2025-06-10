@@ -181,7 +181,7 @@ class SemanticScholarSearch:
             
             # 1. If no PDF link but we have arXiv ID, create one directly
             external_ids = paper.get("externalIds", {})
-            # print(external_ids)
+            print(external_ids)
             if "ArXiv" in external_ids:
                 arxiv_id = external_ids["ArXiv"]
                 pdf_link = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
@@ -190,10 +190,6 @@ class SemanticScholarSearch:
             if not pdf_link:
                 open_access_pdf = paper.get("openAccessPdf", {})
                 pdf_link = open_access_pdf["url"]
-            
-            # 3. User Semantic Scholar link   
-            if not pdf_link:
-                pdf_link = paper.get("url", "")
             
             formatted_paper = {
                 # "Id": paper.get("paperId", ""),

@@ -83,6 +83,12 @@ const SelectionSidebar = ({
     
     // Convert to strings for display
     // const formattedRefs = processedRefs.map(ref => `[${ref.index}] ${ref.content}`);
+
+    console.log("Processing references with:", {
+      references: references?.substring(0, 100),
+      citationUrlMap,
+      numberToCitationMap
+    });
     
     setFormattedReferencesList(processedRefs);
   }, [references, citationUrlMap, numberToCitationMap]);

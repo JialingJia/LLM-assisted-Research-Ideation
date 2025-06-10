@@ -171,7 +171,7 @@ const ResearchIdeasSelector = ({ ideas, combinedTopic, onSelectIdea, onConfirmSe
       <Box sx={{ display: 'flex', justifyContent: 'flex-start', mt: 2 }}>
         <Button 
           size="sm" 
-          variant="plain" 
+          variant="outlined" 
           color="primary"
           disabled={!selectedIdea}
           onClick={handleConfirmSelection}

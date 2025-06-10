@@ -237,7 +237,7 @@ Here is relevant academic context to inspire your ideas:
 {context}
 
 INSTRUCTIONS: 
-1. Each idea should point to a different research direction that leverages the academic context provided.
+1. Each idea should point to a different research direction that thinks beyond the academic context provided.
 2. Be creative and think about unexplored angles where these fields intersect.
 3. Ground your ideas in the academic literature while pushing boundaries.
 4. Each idea should be a single sentence without any punctuation, starting with a capital letter.

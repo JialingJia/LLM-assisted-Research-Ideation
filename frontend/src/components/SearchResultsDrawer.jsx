@@ -299,18 +299,20 @@ const SearchResultsDrawer = ({
                 {paper.Venue && (
                   <Typography level="body-xs">Venue: {paper.Venue}</Typography>
                 )}
-                {paper.URL && (
-                  <Typography level="body-xs">
-                    URL: <Link 
-                      href={paper.URL} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      onClick={handleLinkClick}
-                    >
-                      {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
-                    </Link>
+                  <Typography level="body-xs">    
+                    {paper.URL ? (
+                      <Link 
+                        href={paper.URL} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        onClick={handleLinkClick}
+                      >
+                      URL: {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
+                      </Link>
+                    ) : (
+                      "No URL found, will process abstract if selected"
+                    )}
                   </Typography>
-                )}
                 {paper.source && (
                   <Typography level="body-xs">Source: {paper.source}</Typography>
                 )}

@@ -14,6 +14,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 // API URL
 const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
+const SESSION_ID = Date.now().toString() + Math.random().toString(36).substring(2, 15);
 
 const LogDisplay = () => {
   const [logs, setLogs] = useState([]);
@@ -21,11 +22,29 @@ const LogDisplay = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastPollTime, setLastPollTime] = useState(null);
-  
+  const mountTimestamp = useRef(Date.now());
   const logContainerRef = useRef(null);
   const pollingIntervalRef = useRef(null);
   const userHasScrolled = useRef(false);
   const initialExpand = useRef(true);
+  
+  // Function to clear logs on the server
+  const clearLogs = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/logs/clear`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        console.warn('Failed to clear logs on server');
+      }
+    } catch (err) {
+      console.warn('Error clearing logs:', err);
+    }
+  };
   
   // Function to fetch logs
   const fetchLogs = async () => {
@@ -37,7 +56,14 @@ const LogDisplay = () => {
       const data = await response.json();
       
       if (response.ok) {
-        const reversedLogs = [...(data.logs || [])].reverse();
+        // Filter logs by timestamp - only keep logs from after this page loaded
+        const currentSessionLogs = (data.logs || []).filter(log => {
+          // Convert log timestamp to timestamp in milliseconds
+          const logTime = new Date(log.timestamp).getTime();
+          return logTime >= mountTimestamp.current;
+        });
+        
+        const reversedLogs = [...currentSessionLogs].reverse();
         setLogs(reversedLogs);
         setLastPollTime(new Date());
       } else {
@@ -53,14 +79,21 @@ const LogDisplay = () => {
   
   // Initialize polling when component mounts
   useEffect(() => {
-    // Fetch logs immediately
-    fetchLogs();
+    // Clear logs on server when component mounts (page refresh)
+    clearLogs();
     
-    // Set up polling interval
-    pollingIntervalRef.current = setInterval(fetchLogs, 5000); // Poll every 5 seconds
+    // Small delay to ensure logs are cleared before fetching
+    const timer = setTimeout(() => {
+      // Fetch logs immediately
+      fetchLogs();
+      
+      // Set up polling interval
+      pollingIntervalRef.current = setInterval(fetchLogs, 5000); // Poll every 5 seconds
+    }, 100);
     
     // Clean up interval when component unmounts
     return () => {
+      clearTimeout(timer);
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
       }

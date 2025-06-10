@@ -15,7 +15,7 @@ from utils.arxiv_search import ArXivSearch
 from utils.download_papers import download_papers_with_metadata
 from utils.preprocess import process_papers_with_metadata
 from utils.rag_basic import load_vector_store, update_vector_store
-from utils.logging import log_rag_operation, get_logs
+from utils.logging import log_rag_operation, get_logs, clear_logs
 from rag_research_with_ids import ImprovedResearchRAGSystem, SimpleResearchRAG
 from datetime import datetime
 
@@ -1321,6 +1321,46 @@ def get_rag_logs():
         response.headers.add('Access-Control-Allow-Origin', '*')
         
         return response
+    
+@app.route('/api/logs/clear', methods=['DELETE', 'OPTIONS'])
+def clear_rag_logs():
+    """Clear all RAG operation logs."""
+    # Handle preflight OPTIONS request explicitly
+    if request.method == 'OPTIONS':
+        response = app.make_default_options_response()
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'DELETE')
+        return response
+        
+    try:        
+        # Clear all logs
+        clear_logs()
+        
+        response = jsonify({
+            'status': 'success',
+            'message': 'Logs cleared successfully'
+        })
+        
+        # Add CORS headers to the response
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        
+        return response
+        
+    except Exception as e:
+        # Handle any exceptions in the endpoint
+        app.logger.error(f"Error clearing logs: {str(e)}")
+        
+        # Return a safe error response
+        response = jsonify({
+            'status': 'error',
+            'message': f"Error clearing logs: {str(e)}"
+        })
+        
+        # Add CORS headers to the response
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        
+        return response, 500
 
 if __name__ == '__main__':
     # Check if OPENAI_API_KEY environment variable is set

@@ -173,6 +173,7 @@ const LiteratureExploration = ({
       setProcessingStatus('Processing synthesis results...');
 
       const urlMapping = synthesisData.url_mapping || {};
+      console.log("URL mapping from synthesize API:", synthesisData.url_mapping);
       
       const { mainText, references } = parseSynthesisContent(synthesisData.synthesis);
       

@@ -296,21 +296,21 @@ class ImprovedResearchRAGSystem:
         prompt = ChatPromptTemplate.from_template(prompt_template)
         prompt_value = prompt.invoke(prompt_inputs)
         
-        print("\n" + "="*50)
-        print("PROMPT SENT TO MODEL:")
-        print("="*50)
+        # print("\n" + "="*50)
+        # print("PROMPT SENT TO MODEL:")
+        # print("="*50)
         
-        # For ChatPromptTemplate, the content is in the messages
-        if hasattr(prompt_value, "messages"):
-            for message in prompt_value.messages:
-                print(f"Role: {message.type}")
-                print(f"Content: {message.content}")
-                print("-"*50)
-        else:
-            # Fallback if it's not a ChatPromptTemplate
-            print(prompt_value)
+        # # For ChatPromptTemplate, the content is in the messages
+        # if hasattr(prompt_value, "messages"):
+        #     for message in prompt_value.messages:
+        #         print(f"Role: {message.type}")
+        #         print(f"Content: {message.content}")
+        #         print("-"*50)
+        # else:
+        #     # Fallback if it's not a ChatPromptTemplate
+        #     print(prompt_value)
         
-        print("="*50 + "\n")
+        # print("="*50 + "\n")
         
         # Generate response
         response = llm.invoke(prompt_value)
@@ -604,6 +604,8 @@ class ImprovedResearchRAGSystem:
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=previous_literature,
+                research_questions=previous_research_goals,
+                study_plan=previous_study_plan,
                 word_limit=word_limit.get("literature_exploration"),
                 model_name=model_name,
                 temperature=temperature,
@@ -652,8 +654,9 @@ class ImprovedResearchRAGSystem:
                 query=query,
                 context=context,
                 required_citations=formatted_required_citations,
-                literature='',
+                literature=previous_literature,
                 research_questions=previous_research_goals,
+                study_plan=previous_study_plan,
                 word_limit=word_limit.get("research_goals"),
                 model_name=model_name,
                 temperature=temperature,
@@ -701,8 +704,8 @@ class ImprovedResearchRAGSystem:
                 query=query,
                 context=context,
                 required_citations=formatted_required_citations,
-                literature='',
-                research_questions='',
+                literature=previous_literature,
+                research_questions=previous_research_goals,
                 study_plan=previous_study_plan,
                 word_limit=word_limit.get("study_plan"),
                 model_name=model_name,

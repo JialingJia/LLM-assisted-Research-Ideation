@@ -3,7 +3,7 @@ from .semantic_scholar import SemanticScholarSearch
 from .arxiv_search import ArXivSearch
 from .download_papers import download_papers_with_metadata
 from .preprocess import process_papers_with_metadata
-from .logging import log_rag_operation, get_logs
+from .logging import log_rag_operation, get_logs, clear_logs
 # from .build_vector_store import build_vector_store
 from .rag_basic import (
     load_vector_store,

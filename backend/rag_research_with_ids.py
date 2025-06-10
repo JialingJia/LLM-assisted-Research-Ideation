@@ -102,10 +102,14 @@ class ImprovedResearchRAGSystem:
         
         # Rewrite prompt
         rewrite_prompt = ChatPromptTemplate.from_template(
-            "Provide a better search query to retrieve relevant academic information based on user instruction.\n"
-            "User Instruction: {user_instruction_section}"
-            "Question: {query} "
-            "Better search query:"
+            """Provide a better search query to retrieve relevant academic information based on user instruction.
+            
+            User Instruction: {user_instruction_section}
+            
+            Original Query: {query}
+            
+            Generate only the search query (no explanation needed):
+            """
         )
         
         rewriter = rewrite_prompt | llm | StrOutputParser()

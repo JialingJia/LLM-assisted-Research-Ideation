@@ -76,6 +76,6 @@ def get_logs(limit=None):
 
 def clear_logs():
     """Clear all logs from storage."""
-    global logs_list
-    logs_list = []
+    global rag_logs
+    rag_logs.clear()
     print("📝 All logs cleared")

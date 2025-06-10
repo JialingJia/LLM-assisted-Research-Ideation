@@ -121,7 +121,7 @@ const SelectionSidebar = ({
     ## 3. Study Plan
     ${studyPlan || "No study plan generated"}
 
-    ${formattedReferencesList.length > 0 ? `### References\n${formattedReferencesList.join('\n')}` : ""}
+    ${references}
 
     ${analyticsSection}
     `;

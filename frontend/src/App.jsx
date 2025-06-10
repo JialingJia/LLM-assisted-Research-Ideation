@@ -1144,7 +1144,7 @@ function App() {
         setReferences(mergedRefs);
         setCitationMap(newCitationMap);
           
-        // Create and update numberToCitationMap
+        // Step 8:  Create and update numberToCitationMap
         const newNumberToCitationMap = {};
         mergedRefIds.forEach((id, index) => {
           newNumberToCitationMap[index + 1] = id;
@@ -1152,7 +1152,7 @@ function App() {
         setNumberToCitationMap(newNumberToCitationMap);
         handleUpdateUrlMapping(data.url_mapping);
         
-        // Step 8: Set formatted content
+        // Step 9: Set formatted content
         setFormattedContents({
           literature: formattedLit,
           goals: formattedGoals,

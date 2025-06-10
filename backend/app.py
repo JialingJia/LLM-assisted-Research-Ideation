@@ -863,8 +863,8 @@ def run_pipeline_with_selected_search():
             'status': 'success',
             'literature': results["literature_exploration"],
             'research_goals': results["research_goals"],
-            'url_mapping': results.get("url_mapping", {}), 
-            'study_plan': results["study_plan"]
+            'study_plan': results["study_plan"],
+            'url_mapping': results.get("url_mapping", {})
         })
     
     except Exception as e:
@@ -931,7 +931,7 @@ def refine_research():
         
         # Generate refined research using the new idea as the query
         results = rag_system.run_research_pipeline(
-            query=improved_idea,  # Use the improved idea as the query
+            query=improved_idea,
             model_name="gpt-4o-mini",
             # model_name="gpt-4.1-nano",
             temperature=0.5,
@@ -941,16 +941,17 @@ def refine_research():
             specific_file_ids=specific_file_ids,
             evaluation_criteria=evaluation_criteria,
             current_research=current_research,
-            generate_new_idea=False  # We already generated the new idea
+            generate_new_idea=False 
         )
         
         response_data = {
             'status': 'success',
-            'new_research_idea': improved_idea,  # Always include the new idea
+            'new_research_idea': improved_idea,
             'literature': results.get("literature_exploration", ""),
             'research_goals': results.get("research_goals", ""),
             'study_plan': results.get("study_plan", ""),
-            "auto_search_info": auto_search_results
+            "auto_search_info": auto_search_results,
+            'url_mapping': results.get("url_mapping", {})
         }
         
         return jsonify(response_data)

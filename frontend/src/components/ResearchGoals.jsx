@@ -40,6 +40,7 @@ const ResearchGoals = ({
   const [synthesizing, setSynthesizing] = useState(false);
   const [error, setError] = useState(null);
   const [processingStatus, setProcessingStatus] = useState(null);
+  const [isSaveInitiated, setIsSaveInitiated] = useState(false);
 
   // State variables for API updates
   const [isApiUpdate, setIsApiUpdate] = useState(false);
@@ -82,7 +83,7 @@ const ResearchGoals = ({
     const prevState = prevStateRef.current;
     
     // Detect API updates: content changed during/after processing/synthesizing
-    if (synthesis !== prevState.synthesis) {
+    if (synthesis !== prevState.synthesis && !isSaveInitiated) {
       console.log("Detected API update for research goals:", {
         prevSynthesis: prevState.synthesis?.length,
         newSynthesis: synthesis?.length
@@ -213,6 +214,7 @@ const ResearchGoals = ({
 
   // Handler for saving edited synthesis
   const handleSaveSynthesis = (editedContent) => {
+    setIsSaveInitiated(true);
     console.log("Saving edited research goals:", editedContent);
     
     // Update the local state with the edited content
@@ -230,6 +232,9 @@ const ResearchGoals = ({
     // Optionally show a success message
     setProcessingStatus('Changes saved successfully!');
     // setTimeout(() => setProcessingStatus(null), 2000);  // Clear message after 2 seconds
+    setTimeout(() => {
+      setIsSaveInitiated(false);
+    }, 100);
   };
 
   // Function to get content to display based on state

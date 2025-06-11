@@ -38,6 +38,7 @@ const StudyPlan = ({
   const [synthesizing, setSynthesizing] = useState(false);
   const [error, setError] = useState(null);
   const [processingStatus, setProcessingStatus] = useState(null);
+  const [isSaveInitiated, setIsSaveInitiated] = useState(false);
 
   // Track API updates
   const [isApiUpdate, setIsApiUpdate] = useState(false);
@@ -97,7 +98,7 @@ const StudyPlan = ({
     const prevState = prevSynthesisRef.current;
     
     // Detect API updates: content changed during/after processing/synthesizing
-    if (synthesis !== prevState.synthesis) {
+    if (synthesis !== prevState.synthesis && !isSaveInitiated) {
       console.log("Detected API update for research goals:", {
         prevSynthesis: prevState.synthesis?.length,
         newSynthesis: synthesis?.length
@@ -228,6 +229,7 @@ const StudyPlan = ({
 
   // Simplified handler for saving edited content
   const handleSaveSynthesis = (editedContent) => {
+    setIsSaveInitiated(true)
     console.log("Saving edited study plan:", editedContent);
     
     // Update the local state with the edited content
@@ -245,6 +247,9 @@ const StudyPlan = ({
     // Optionally show a success message
     setProcessingStatus('Changes saved successfully!');
     // setTimeout(() => setProcessingStatus(null), 2000);  // Clear message after 2 seconds
+    setTimeout(() => {
+      setIsSaveInitiated(false);
+    }, 100);
   };
 
   // Get content to display based on state

@@ -52,6 +52,7 @@ const LiteratureExploration = ({
   const [processingStatus, setProcessingStatus] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isApiUpdate, setIsApiUpdate] = useState(false);
+  const [isSaveInitiated, setIsSaveInitiated] = useState(false);
 
   const prevStateRef = useRef({
       synthesis,
@@ -208,7 +209,7 @@ const LiteratureExploration = ({
     const prevState = prevStateRef.current;
     
     // Detect API updates: content changed during/after processing/synthesizing
-    if (synthesis !== prevState.synthesis) {
+    if (synthesis !== prevState.synthesis && !isSaveInitiated) {
       console.log("Detected API update for literature synthesis:", {
         prevSynthesis: prevState.synthesis?.length,
         newSynthesis: synthesis?.length
@@ -356,6 +357,7 @@ const LiteratureExploration = ({
   // Handle save synthesis - now just handles the main content
   // References are managed centrally in App.jsx
   const handleSaveSynthesis = (editedContent) => {
+    setIsSaveInitiated(true);
     console.log("Saving edited literature synthesis:", editedContent);
     
     // Check if edited content has citation formatting
@@ -392,6 +394,9 @@ const LiteratureExploration = ({
       console.log("Citations were modified or removed during editing");
       setProcessingStatus('Changes saved successfully!');
     }
+    setTimeout(() => {
+      setIsSaveInitiated(false);
+    }, 100);
   };
 
   // const getContentToDisplay = () => {

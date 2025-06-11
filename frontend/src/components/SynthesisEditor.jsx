@@ -185,6 +185,7 @@ const SynthesisEditor = ({
     
     // Reset edited flag since we've saved
     setIsEdited(false);
+    setInternalIsApiUpdate(false);
   };
 
   // Handle instruction submission from popup

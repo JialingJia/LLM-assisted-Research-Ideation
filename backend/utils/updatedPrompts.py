@@ -43,7 +43,7 @@ Literature Synthesis:
 
 # 1.1. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_REVISION = f"""
-You are revising an existing literature synthesis. Please only generate the new literature synthesis based on the following instructions and do not use markdown formatting.
+You are revising an existing literature synthesis. Please carefully revise the existing literature synthesis based on suggested revisions or user instructions and do not use markdown formatting.
 
 Previous Version of Literature Synthesis:
 {{literature}}
@@ -69,8 +69,8 @@ Web Results (Optional):
 REVISION GUIDELINES:
 1. PRIORITY ORDER - Address changes in this order:
    a. First, address user instruction and suggested revisions (if provided) based on new academic context or web results
-   b. Second, incorporate your new solution into the previous literature instead of rewriting from scratch
-   c. Third, try maintain previous citations and content.
+   b. Second, incorporate your new content into the previous literature instead of rewriting from scratch
+   c. Third, try maintain previous content and citations.
 
 2. SELECTIVE APPROACH:
    a. Analyze the previous version paragraph by paragraph
@@ -113,7 +113,7 @@ Research Goals and Problem Statements:
 
 # 2.0. Research Goals & Problem Statements Prompt
 RESEARCH_GOALS_PROMPT_REVISION = f"""
-You are revising an existing research goal. Please only generate the new research goal and corresponding research questions based on the following instructions and do not use markdown formatting.
+You are revising an existing research goal. Please carefully revise the previous research goal and corresponding research questions based on the suggested revisions and user instructions and do not use markdown formatting.
 
 literature Synthesis: 
 {{literature}}
@@ -185,7 +185,7 @@ Study Plan:
 
 # 3.0. Study Plan Development Prompt
 STUDY_PLAN_PROMPT_REVISION = f"""
-You are revising an existing study plan. Please only generate the new study plan based on the following instructions and do not use markdown formatting.
+You are revising an existing study plan. Please carefully revise the previous the study plan based on the suggested revisions or user instructions and do not use markdown formatting.
 
 literature Synthesis: 
 {{literature}}

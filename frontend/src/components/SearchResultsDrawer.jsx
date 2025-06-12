@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Typography,
   Box,
@@ -10,14 +10,21 @@ import {
   IconButton,
   Input,
   CircularProgress,
-  Alert,
-  Divider
+  FormControl,
+  FormLabel,
+  Switch,
+  Select,
+  Option,
+  Chip,
+  Tooltip
 } from '@mui/joy';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
+import SortIcon from '@mui/icons-material/Sort';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { trackPapersSelected, trackTotalPapersSelected, trackSearchQuery } from './analytics';
+import { trackNewPapers, trackSearchQuery, trackProcessSynthesis } from './analytics';
 
 const SearchResultsDrawer = ({ 
   open, 
@@ -38,6 +45,11 @@ const SearchResultsDrawer = ({
 }) => {
   // State to track if the selected papers section is expanded
   const [isExpanded, setIsExpanded] = useState(false);
+  
+  // State for filters and sorting
+  const [showPdfOnly, setShowPdfOnly] = useState(false);
+  const [sortOrder, setSortOrder] = useState('relevance');
+  const [filteredResults, setFilteredResults] = useState([]);
 
   // Handle link click to prevent paper selection
   const handleLinkClick = (e) => {
@@ -57,17 +69,61 @@ const SearchResultsDrawer = ({
     setIsExpanded(!isExpanded);
   };
 
-  // Wrapp trackers into the process paper action
+  // Toggle PDF only filter
+  const togglePdfOnly = () => {
+    setShowPdfOnly(!showPdfOnly);
+  };
+
+  // Filter and sort search results whenever the filters change
+  useEffect(() => {
+    let results = [...searchResults];
+    
+    // Apply PDF filter if enabled
+    if (showPdfOnly) {
+      results = results.filter(paper => paper.URL && paper.URL.trim() !== '');
+    }
+    
+    // Apply sorting
+    if (sortOrder === 'newest') {
+      // Sort by year in descending order (newest first)
+      results.sort((a, b) => {
+        const yearA = parseInt(a.Year) || 0;
+        const yearB = parseInt(b.Year) || 0;
+        return yearB - yearA;
+      });
+    } else if (sortOrder === 'oldest') {
+      // Sort by year in ascending order (oldest first)
+      results.sort((a, b) => {
+        const yearA = parseInt(a.Year) || 0;
+        const yearB = parseInt(b.Year) || 0;
+        return yearA - yearB;
+      });
+    } else if (sortOrder === 'most-cited') {
+      // Sort by citation count in descending order
+      results.sort((a, b) => {
+        const citationsA = parseInt(a.Citations) || 0;
+        const citationsB = parseInt(b.Citations) || 0;
+        return citationsB - citationsA;
+      });
+    }
+    // If sortOrder is 'relevance', we keep the original order
+    
+    setFilteredResults(results);
+  }, [searchResults, showPdfOnly, sortOrder]);
+
+  // Wrap trackers into the process paper action
   const handleProcessPapers = () => {
-    // Track the action
-    trackPapersSelected();
-    
-    // Track the count of papers
-    trackTotalPapersSelected(selectedPapers.length);
-    
+    // Track the papers using the new analytics function
+    trackNewPapers(selectedPapers);
+
     // Call the original function
     onProcessPapers();
   };
+
+  // Initialize filtered results when search results change
+  useEffect(() => {
+    setFilteredResults(searchResults);
+  }, [searchResults]);
 
   return (
     <Drawer
@@ -106,7 +162,7 @@ const SearchResultsDrawer = ({
       </Box>
       
       {/* Search Box */}
-      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ p: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Box sx={{ display: 'flex', mb: 1 }}>
           <Input
             placeholder="Search for academic papers..."
@@ -128,9 +184,9 @@ const SearchResultsDrawer = ({
             {loading ? <CircularProgress size="sm" /> : 'Search'}
           </Button>
         </Box>
-        <Typography level="body-sm">
+        {/* <Typography level="body-sm">
           Enter keywords or research topic to find relevant papers
-        </Typography>
+        </Typography> */}
       </Box>
       
       {/* Selected Papers Section - Now Collapsible */}
@@ -246,20 +302,70 @@ const SearchResultsDrawer = ({
             variant="solid" 
             color="success"
             sx={{width:"100%"}}
-            onClick={() => onUpdateFullResearch(selectedPapers)}
+            onClick={() => {
+              // Track the papers using the new analytics function
+              trackNewPapers(selectedPapers);
+              
+              // Call the original function
+              onUpdateFullResearch(selectedPapers);
+            }}
             disabled={processing || synthesizing || selectedPapers.length === 0}
             startDecorator={(processing || synthesizing) ? <CircularProgress size="sm" /> : null}
           >
             {processing || synthesizing ? 'Processing...' : 'Generate the full proposal'}
           </Button>
         </Stack>
-
       </Box>
       
-      {/* Search Results Section */}
-      <Typography level="title-sm" sx={{ px: 2, py: 1.5 }}>
-        Search Results {searchResults.length > 0 && `(${searchResults.length})`}
-      </Typography>
+      {/* Search Results Section with integrated filters */}
+      <Box 
+        sx={{ 
+          px: 2, 
+          py: 1.5, 
+          borderBottom: '1px solid', 
+          borderColor: 'divider',
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center' 
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Typography level="title-sm" sx={{ mr: 1 }}>
+            Search Results {filteredResults.length > 0 && `(${filteredResults.length}${filteredResults.length !== searchResults.length ? '/' + searchResults.length : ''})`}
+          </Typography>
+        </Box>
+        
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {/* PDF Only Filter */}
+          <Tooltip title="Show only papers with PDF available">
+            <Chip
+              variant={showPdfOnly ? "solid" : "outlined"}
+              color={showPdfOnly ? "primary" : "neutral"}
+              size="sm"
+              startDecorator={<PictureAsPdfIcon fontSize="small" />}
+              onClick={togglePdfOnly}
+              sx={{ cursor: 'pointer' }}
+            >
+              PDF Only
+            </Chip>
+          </Tooltip>
+          
+          {/* Sort Order Selector */}
+          <Select 
+            value={sortOrder}
+            onChange={(e, newValue) => setSortOrder(newValue)}
+            size="sm"
+            variant="outlined"
+            sx={{ minWidth: '120px' }}
+            startDecorator={<SortIcon fontSize="small" />}
+          >
+            <Option value="relevance">Relevance</Option>
+            <Option value="newest">Newest</Option>
+            <Option value="oldest">Oldest</Option>
+            <Option value="most-cited">Most cited</Option>
+          </Select>
+        </Box>
+      </Box>
       
       {/* Search Results List */}
       <Box sx={{ 
@@ -268,8 +374,8 @@ const SearchResultsDrawer = ({
         display: 'flex',
         flexDirection: 'column'
       }}>
-        {searchResults.length > 0 ? (
-          searchResults.map((paper, index) => (
+        {filteredResults.length > 0 ? (
+          filteredResults.map((paper, index) => (
             <Box 
               key={index} 
               sx={{ 
@@ -310,7 +416,7 @@ const SearchResultsDrawer = ({
                       URL: {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
                       </Link>
                     ) : (
-                      "No URL found, will process abstract if selected"
+                      "No PDF available"
                     )}
                   </Typography>
                 {paper.source && (
@@ -336,6 +442,20 @@ const SearchResultsDrawer = ({
               />
             </Box>
           ))
+        ) : searchResults.length > 0 ? (
+          <Box
+            sx={{
+              p: 4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flex: 1
+            }}
+          >
+            <Typography level="body-sm" textAlign="center" color="text.secondary">
+              No papers match your current filters. Try adjusting your filters.
+            </Typography>
+          </Box>
         ) : (
           <Box
             sx={{

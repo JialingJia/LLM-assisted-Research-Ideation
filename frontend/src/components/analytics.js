@@ -1,4 +1,5 @@
 const ANALYTICS_STORAGE_KEY = 'research_app_analytics';
+const PROCESSED_PAPERS_KEY = 'processed_papers_ids';
 
 // Initialize analytics data structure with variant tracking
 const initAnalytics = (currentVariant = 'FULL') => {
@@ -23,6 +24,12 @@ const initAnalytics = (currentVariant = 'FULL') => {
   };
   
   localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(defaultAnalytics));
+  
+  // Initialize the processed papers tracking
+  if (!localStorage.getItem(PROCESSED_PAPERS_KEY)) {
+    localStorage.setItem(PROCESSED_PAPERS_KEY, JSON.stringify([]));
+  }
+  
   return defaultAnalytics;
 };
 
@@ -48,6 +55,49 @@ export const updateVariant = (variant) => {
   return analytics;
 };
 
+// Get processed papers IDs
+export const getProcessedPaperIds = () => {
+  const data = localStorage.getItem(PROCESSED_PAPERS_KEY);
+  return data ? JSON.parse(data) : [];
+};
+
+// Set processed papers IDs
+export const setProcessedPaperIds = (paperIds) => {
+  localStorage.setItem(PROCESSED_PAPERS_KEY, JSON.stringify(paperIds));
+};
+
+// Track newly selected papers (avoiding duplicates)
+export const trackNewPapers = (papers) => {
+  // Get previously processed papers
+  const processedIds = getProcessedPaperIds();
+  
+  // Filter to only count papers that haven't been processed yet
+  const newPapers = papers.filter(paper => {
+    // Use paper.Title as the unique identifier
+    const paperId = paper.Title;
+    return !processedIds.includes(paperId);
+  });
+  
+  // Track the action if there are any papers
+  if (papers.length > 0) {
+    incrementMetric('selectedPapersCount');
+  }
+  
+  // Only add new papers to the total count
+  if (newPapers.length > 0) {
+    const analytics = getAnalytics();
+    analytics.totalPapersSelected += newPapers.length;
+    localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(analytics));
+    
+    // Update the processed papers list to include all current selections
+    const newProcessedIds = [
+      ...processedIds,
+      ...newPapers.map(paper => paper.Title)
+    ];
+    setProcessedPaperIds(newProcessedIds);
+  }
+};
+
 // Tracking functions
 export const trackDownload = () => incrementMetric('downloadsCount');
 export const trackSeedIdeas = () => incrementMetric('seedIdeasCount');
@@ -63,7 +113,7 @@ export const trackCustomImprovement = () => incrementMetric('customImprovementsC
 export const trackPapersSelected = () => incrementMetric('selectedPapersCount');
 export const trackImprovementsSelected = () => incrementMetric('selectedImprovementsCount');
 
-// Functions for handling the actual numbers of selection
+// Legacy functions maintained for backward compatibility
 export const trackTotalPapersSelected = (count) => {
   const analytics = getAnalytics();
   analytics.totalPapersSelected += count;
@@ -120,6 +170,9 @@ export const getAnalyticsSummaryAndReset = (currentVariant) => {
 
   // Reset for next cycle, maintaining the current variant
   initAnalytics(currentVariant || analytics.currentVariant);
+  
+  // Reset processed papers
+  setProcessedPaperIds([]);
   
   return summary;
 };

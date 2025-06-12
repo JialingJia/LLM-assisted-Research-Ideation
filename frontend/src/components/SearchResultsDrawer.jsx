@@ -406,17 +406,17 @@ const SearchResultsDrawer = ({
                   <Typography level="body-xs">Venue: {paper.Venue}</Typography>
                 )}
                   <Typography level="body-xs">    
-                    {paper.URL ? (
+                    URL: {paper.URL ? (
                       <Link 
                         href={paper.URL} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         onClick={handleLinkClick}
                       >
-                      URL: {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
+                      {paper.URL.length > 40 ? paper.URL.substring(0, 40) + '...' : paper.URL}
                       </Link>
                     ) : (
-                      "No PDF available"
+                      "No PDF available, will use abstract only"
                     )}
                   </Typography>
                 {paper.source && (

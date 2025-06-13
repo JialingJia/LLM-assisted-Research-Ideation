@@ -773,7 +773,7 @@ def run_pipeline():
         
         # Add Auto-search for latest papers before synthesis
         print(f"🔍 Step 0: Auto-searching for latest papers related to: '{query}'")
-        auto_search_results = auto_search_and_process_papers(query, limit=2)
+        auto_search_results = auto_search_and_process_papers(query, limit=5)
         
         # Initialize RAG system
         vector_store_dir = os.path.join(base_path, 'vector_store')
@@ -920,7 +920,7 @@ def refine_research():
             
         # Add Auto-search for latest papers before synthesis
         print(f"🔍 Step 0: Auto-searching for latest papers related to: '{improved_idea}'")
-        auto_search_results = auto_search_and_process_papers(improved_idea, limit=2)
+        auto_search_results = auto_search_and_process_papers(improved_idea, limit=5)
         
         # Now use the improved idea as the query for the research pipeline
         word_limits = {

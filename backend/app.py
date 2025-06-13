@@ -360,8 +360,8 @@ def generate_research():
             topics=topics,
             num_ideas=3,
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
-            temperature=1,
+            model_name="gpt-4.1",
+            temperature=0.7,
             top_k=5,
             use_web_search=False
         )
@@ -574,12 +574,12 @@ def generate_synthesis():
             query=query,
             prompt_type="literature_exploration",
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
+            model_name="gpt-4.1",
             literature=literature,
             research_questions=researchgoals,
             study_plan=studyplan,
             user_instruction=instruction,
-            temperature=1,
+            temperature=0.6,
             top_k=5,
             word_limit=250,
             use_web_search=True,
@@ -629,12 +629,12 @@ def generate_questions():
             query=query,
             prompt_type="research_goals",
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
+            model_name="gpt-4.1",
             user_instruction=instruction,
             literature=literature,
             research_questions=researchgoals,
             study_plan=studyplan,
-            temperature=1,
+            temperature=0.6,
             top_k=2,
             word_limit=150,
             use_web_search=True,
@@ -684,12 +684,12 @@ def generate_plan():
             query=query,
             prompt_type="study_plan",
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
+            model_name="gpt-4.1",
             user_instruction=instruction,
             literature=literature,
             research_questions=researchgoals,
             study_plan=studyplan,
-            temperature=1,
+            temperature=0.6,
             top_k=2,
             word_limit=300,
             use_web_search=True,
@@ -790,8 +790,8 @@ def run_pipeline():
         results = rag_system.run_research_pipeline(
             query=query,
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
-            temperature=1,
+            model_name="gpt-4.1",
+            temperature=0.5,
             top_k=10,
             word_limit=word_limits,
             use_web_search=True,
@@ -849,8 +849,8 @@ def run_pipeline_with_selected_search():
         results = rag_system.run_research_pipeline(
             query=query,
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
-            temperature=1,
+            model_name="gpt-4.1",
+            temperature=0.5,
             top_k=5,
             word_limit=word_limits,
             use_web_search=True,
@@ -910,9 +910,9 @@ def refine_research():
                 query=original_query,
                 evaluation_criteria=evaluation_criteria,
                 current_research_idea=current_idea,
-                # model_name="o4-mini-nano",
-                model_name="o4-mini",
-                temperature=1
+                # model_name="gpt-4.1-nano",
+                model_name="gpt-4.1",
+                temperature=0.7
             )
             
             print(f"✅ Generated improved research idea: '{improved_idea}'")
@@ -934,8 +934,8 @@ def refine_research():
         results = rag_system.run_research_pipeline(
             query=improved_idea,
             # model_name="gpt-4o-mini",
-            model_name="o4-mini",
-            temperature=1,
+            model_name="gpt-4.1",
+            temperature=0.5,
             top_k=3,
             word_limit=word_limits,
             use_web_search=True,
@@ -982,7 +982,7 @@ def generate_criteria():
     try:
         # Initialize LLM
         # llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7)
-        llm = ChatOpenAI(model="o4-mini", temperature=1)
+        llm = ChatOpenAI(model="gpt-4.1", temperature=0.7)
         
         # Format existing criteria for the prompt
         criteria_text = ""

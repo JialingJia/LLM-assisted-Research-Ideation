@@ -231,7 +231,7 @@ const ResearchGoals = ({
     
     // Optionally show a success message
     setProcessingStatus('Changes saved successfully!');
-    // setTimeout(() => setProcessingStatus(null), 2000);  // Clear message after 2 seconds
+    setTimeout(() => setProcessingStatus(null), 2000);
     setTimeout(() => {
       setIsSaveInitiated(false);
     }, 100);
@@ -267,12 +267,12 @@ const ResearchGoals = ({
         <Typography level="title-md">
           2. Research goals
         </Typography>
-        <CompareButton
+        {/* <CompareButton
           visible={showCompareButton}
           onClick={onCompare}
           section="goals"
           disabled={isProcessing || synthesizing}
-        />
+        /> */}
       </Box>
 
       {/* Show error if there is one */}
@@ -318,6 +318,16 @@ const ResearchGoals = ({
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
         onCreateSnapshot={onCreateSnapshot}
+        compareButton={
+          showCompareButton ? (
+            <CompareButton
+              visible={true}
+              onClick={onCompare}
+              section="goals"
+              disabled={isProcessing}
+            />
+          ) : null
+        }
       />
       
       <Stack direction="row" spacing={1} sx={{ mt: 2 }}>

@@ -123,9 +123,9 @@ const editorStyles = {
 
   editor: {
     position: 'relative',
-    width: '100%',
+    width: '99.5%',
     height: '100%',
-    minHeight: '150px',
+    minHeight: '300px',
     border: `1px solid ${THEME.colors.border}`,
     borderRadius: THEME.borderRadius.sm,
     display: 'flex',

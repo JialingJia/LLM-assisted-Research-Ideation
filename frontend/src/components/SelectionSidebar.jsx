@@ -314,7 +314,7 @@ const SelectionSidebar = ({
         <Button 
           size="sm" 
           color="primary" 
-          variant="solid"
+          variant="soft"
           fullWidth
           onClick={handleExport}
           disabled={!literatureSynthesis && !researchGoals && !studyPlan}

@@ -393,6 +393,7 @@ const LiteratureExploration = ({
       // Log that citations were modified/removed
       console.log("Citations were modified or removed during editing");
       setProcessingStatus('Changes saved successfully!');
+      setTimeout(() => setProcessingStatus(null), 2000);
     }
     setTimeout(() => {
       setIsSaveInitiated(false);
@@ -446,12 +447,12 @@ const LiteratureExploration = ({
         <Typography level="title-md">
           1. Literature exploration and synthesis
         </Typography>
-        <CompareButton
+        {/* <CompareButton
           visible={showCompareButton}
           onClick={onCompare}
           section="literature"
           disabled={isProcessing}
-        />
+        /> */}
       </Box>
       
       {/* Literature Search Button */}
@@ -524,6 +525,16 @@ const LiteratureExploration = ({
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
         onCreateSnapshot={onCreateSnapshot}
+        compareButton={
+          showCompareButton ? (
+            <CompareButton
+              visible={true}
+              onClick={onCompare}
+              section="literature"
+              disabled={isProcessing}
+            />
+          ) : null
+        }
       />
     </Box>
   );

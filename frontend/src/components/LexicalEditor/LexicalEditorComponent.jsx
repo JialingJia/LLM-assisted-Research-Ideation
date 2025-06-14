@@ -6,8 +6,6 @@ import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $getRoot, $createParagraphNode, $createTextNode } from 'lexical';
-
-
 import Placeholder from './plugins/Placeholder';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
 import './editor.css';

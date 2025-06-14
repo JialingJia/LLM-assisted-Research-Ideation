@@ -50,7 +50,7 @@ const InstructionPopup = ({
       <Button
         size="sm"
         variant="outlined"
-        color="neutral"
+        color="warning"
         startDecorator={<EditNoteIcon />}
         onClick={handleOpen}
         disabled={disabled}

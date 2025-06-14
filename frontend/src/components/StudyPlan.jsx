@@ -246,7 +246,7 @@ const StudyPlan = ({
     
     // Optionally show a success message
     setProcessingStatus('Changes saved successfully!');
-    // setTimeout(() => setProcessingStatus(null), 2000);  // Clear message after 2 seconds
+    setTimeout(() => setProcessingStatus(null), 2000);  // Clear message after 2 seconds
     setTimeout(() => {
       setIsSaveInitiated(false);
     }, 100);
@@ -282,12 +282,12 @@ const StudyPlan = ({
         <Typography level="title-md">
           3. Study plan
         </Typography>
-        <CompareButton
+        {/* <CompareButton
           visible={showCompareButton}
           onClick={onCompare}
           section="plan"
           disabled={isProcessing || synthesizing}
-        />
+        /> */}
       </Box>
       
       {/* Show error if there is one */}
@@ -324,6 +324,16 @@ const StudyPlan = ({
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
         onCreateSnapshot={onCreateSnapshot}
+        compareButton={
+          showCompareButton ? (
+            <CompareButton
+              visible={true}
+              onClick={onCompare}
+              section="plan"
+              disabled={isProcessing}
+            />
+          ) : null
+        }
       />
     </Box>
   );

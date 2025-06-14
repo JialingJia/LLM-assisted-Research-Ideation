@@ -18,11 +18,12 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
-    height: '400px', // Fixed height
-    border: '1px solid var(--joy-palette-divider)',
+    height: 'auto',
+    minHeight: '300px',
+    // border: '1px solid var(--joy-palette-divider)',
     borderRadius: 'var(--joy-radius-sm)',
     overflow: 'hidden', // Hide overflow at container level
-    marginBottom: '16px',
+    // marginBottom: '16px',
   },
   loadingContainer: {
     display: 'flex', 
@@ -35,7 +36,9 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '8px'
+    // padding: '8px',
+    // paddingRight: 0,
+    paddingTop: '8px',
   }
 };
 
@@ -59,7 +62,8 @@ const SynthesisEditor = ({
   citationMap = {},
   isApiUpdate = false,
   allowContentEditing = true,
-  allowLLMInstructions = true
+  allowLLMInstructions = true,
+  compareButton,
 }) => {
   // Internal state for content
   const [internalEditableSynthesis, setInternalEditableSynthesis] = useState(synthesis);
@@ -292,46 +296,32 @@ const SynthesisEditor = ({
       {(allowContentEditing || allowLLMInstructions) && (
       <Box sx={styles.actionBar}>
         {/* Left Side - Instruction Popup */}
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <InstructionPopup
-            onSubmit={handleInstructionSubmit}
-            disabled={!synthesis || processing || synthesizing}
-            buttonText={reviseButtonText}
-            placeholderText="E.g., Make it more concise, add technical details..."
-          />
-          
-          {/* Save Button */}
-          <Button
-            size="sm"
-            variant={isEdited ? "solid" : "plain"}
-            color="primary"
-            // startDecorator={<SaveIcon />}
-            onClick={handleSave}
-            disabled={!isEdited || processing || synthesizing || !allowContentEditing}
-            sx={{ ml: 2 }}
-          >
-            Save
-          </Button>
-        </Box>
-        
-        {/* Right Side - Sync Checkbox */}
-        {/* {synthesis && (
+        <Box sx={{ display: 'flex', width:"100%", justifyContent:"space-between", alignItems: 'center' }}>
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <Checkbox
-              label={syncButtonText}
-              size="sm"
-              color="primary"
+            <InstructionPopup
+              onSubmit={handleInstructionSubmit}
               disabled={!synthesis || processing || synthesizing}
-              onChange={(e) => {
-                if (e.target.checked && onSync) {
-                  // Flag as API update
-                  setIsApiUpdate(true);
-                  onSync();
-                }
-              }}
+              buttonText={reviseButtonText}
+              placeholderText="E.g., Make it more concise, add technical details..."
             />
+            
+            {/* Save Button */}
+            <Button
+              size="sm"
+              variant={isEdited ? "outlined" : "outlined"}
+              color="primary"
+              onClick={handleSave}
+              disabled={!isEdited || processing || synthesizing || !allowContentEditing}
+              sx={{ ml: 2 }}
+            >
+              Save
+            </Button>
           </Box>
-        )} */}
+
+          <Box>
+            {compareButton}
+          </Box>
+        </Box>
       </Box>
       )}
     </Box>

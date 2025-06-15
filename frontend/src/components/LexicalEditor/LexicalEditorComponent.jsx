@@ -31,7 +31,8 @@ const LexicalEditorComponent = ({
   isApiUpdate = false,
   readOnly = false,
   sectionType = "unknown",
-  researchIdea = ""
+  researchIdea = "",
+  allowTextRevise = true
 }) => {
   // Create editor state that can be shared with other components
   const [editorState, setEditorState] = useState({
@@ -460,7 +461,7 @@ const LexicalEditorComponent = ({
           <OnChangePlugin onChange={handleEditorChange} />
           <CaptureEditorPlugin />
           <HighlightPlugin />
-          {onReviseSelection && (
+          {allowTextRevise && onReviseSelection && (
             <SelectionPopupPlugin 
               onReviseSelection={handleReviseSelection} 
               buttonText={reviseButtonText}

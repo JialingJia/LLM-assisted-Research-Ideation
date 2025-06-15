@@ -16,7 +16,8 @@ export const getFeatureFlagsForVariant = (variant) => {
           allowSuggestedImprovements: true,  
           allowRunPipeline: true,   
           allowEvaluationStep: false,
-          autoSelectAllImprovements: false
+          autoSelectAllImprovements: false,
+          allowTextRevise: false,
         };
       
       case VARIANTS.MINIMUM_CONTROL:
@@ -29,7 +30,8 @@ export const getFeatureFlagsForVariant = (variant) => {
           allowSuggestedImprovements: true,
           allowRunPipeline: true,        
           allowEvaluationStep: false,
-          autoSelectAllImprovements: true
+          autoSelectAllImprovements: true,
+          allowTextRevise: false,
         };
       
       case VARIANTS.FULL:
@@ -43,7 +45,8 @@ export const getFeatureFlagsForVariant = (variant) => {
           allowSuggestedImprovements: true,
           allowRunPipeline: true,
           allowEvaluationStep: true,
-          autoSelectAllImprovements: false
+          autoSelectAllImprovements: false,
+          allowTextRevise: true,
         };
     }
   };

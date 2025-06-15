@@ -64,6 +64,7 @@ const SynthesisEditor = ({
   isApiUpdate = false,
   allowContentEditing = true,
   allowLLMInstructions = true,
+  allowTextRevise = true,
   compareButton,
   sectionType = "unknown",
   researchIdea = "",
@@ -310,6 +311,7 @@ const SynthesisEditor = ({
             readOnly={!allowContentEditing}
             sectionType={sectionType}
             researchIdea={researchIdea}
+            allowTextRevise={allowTextRevise} 
           />
         )}
       </Box>

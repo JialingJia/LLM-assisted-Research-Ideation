@@ -1504,6 +1504,7 @@ function App() {
             allowContentEditing={featureFlags.allowContentEditing}
             allowLLMInstructions={featureFlags.allowLLMInstructions}
             allowLiteratureSearch={featureFlags.allowLiteratureSearch}
+            allowTextRevise={featureFlags.allowTextRevise} 
             showCompareButton={true}
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
@@ -1535,6 +1536,7 @@ function App() {
             onUpdateUrlMapping={handleUpdateUrlMapping}
             allowContentEditing={featureFlags.allowContentEditing}
             allowLLMInstructions={featureFlags.allowLLMInstructions}
+            allowTextRevise={featureFlags.allowTextRevise} 
             showCompareButton={true}
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}
@@ -1564,6 +1566,7 @@ function App() {
             onUpdateUrlMapping={handleUpdateUrlMapping}
             allowContentEditing={featureFlags.allowContentEditing}
             allowLLMInstructions={featureFlags.allowLLMInstructions}
+            allowTextRevise={featureFlags.allowTextRevise} 
             showCompareButton={true}
             onCompare={handleOpenComparison}
             // onCreateSnapshot={handleCreateSnapshot}

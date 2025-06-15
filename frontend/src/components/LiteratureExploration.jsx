@@ -34,6 +34,7 @@ const LiteratureExploration = ({
   allowContentEditing = true,
   allowLLMInstructions = true,
   allowLiteratureSearch = true,
+  allowTextRevise = true,
   showCompareButton = false,
   onCompare = null,
   onCreateSnapshot = null,
@@ -149,7 +150,9 @@ const LiteratureExploration = ({
       const paperIds = selectedPapers.length > 0 
           // ? selectedPapers.map(paper => paper.Id || paper.DOI || paper.Title).filter(id => id)
           ? selectedPapers.map(paper => paper.Title || paper.DOI || paper.URL).filter(id => id)
-          : [];      
+          : [];
+          
+      console.log('selected paper:', paperIds)
       
       // Make the synthesize API call
       const synthesisResponse = await fetch(`${API_URL}/api/synthesize`, {
@@ -524,6 +527,7 @@ const LiteratureExploration = ({
         isApiUpdate={isApiUpdate}
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
+        allowTextRevise={allowTextRevise} 
         onCreateSnapshot={onCreateSnapshot}
         sectionType="literature" 
         researchIdea={selectedResearchIdea} 

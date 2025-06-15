@@ -557,6 +557,8 @@ def generate_synthesis():
     researchgoals = data.get('research_goals', '')
     studyplan = data.get('study_plan', '')
     
+    print("specific ids:", specific_file_ids)
+    
     if not query:
         return jsonify({
             'status': 'error',

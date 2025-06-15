@@ -72,8 +72,9 @@ const InstructionPopup = ({
           <Typography id="instruction-modal-title" level="h3" component="h3">
             Instruct LLM to revise
           </Typography>
-          <Typography id="instruction-modal-description" level="body-md">
-            Provide instructions for how the content should be revised.
+          <Typography id="instruction-modal-description" sx={{ maxWidth: 400 }}>
+            Please describe how this section should be revised. 
+            The system may retrieve additional academic sources based on your feedback.
           </Typography>
           
           <Stack spacing={4}>

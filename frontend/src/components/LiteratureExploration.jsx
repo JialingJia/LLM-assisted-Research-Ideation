@@ -525,6 +525,8 @@ const LiteratureExploration = ({
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
         onCreateSnapshot={onCreateSnapshot}
+        sectionType="literature" 
+        researchIdea={selectedResearchIdea} 
         compareButton={
           showCompareButton ? (
             <CompareButton

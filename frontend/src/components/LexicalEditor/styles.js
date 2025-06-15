@@ -210,8 +210,8 @@ export const getPlaceholderStyle = (readOnly = false) => {
 const popupStyles = {
   // Popup container
   selectionPopup: {
-    position: 'fixed',
-    zIndex: THEME.zIndex + 100, // Increase z-index to ensure it appears on top
+    // position: 'fixed',
+    zIndex: THEME.zIndex, // Increase z-index to ensure it appears on top
     backgroundColor: THEME.colors.background.popup,
     borderRadius: THEME.borderRadius.lg,
     boxShadow: THEME.shadows.popup,
@@ -220,12 +220,12 @@ const popupStyles = {
     border: `1px solid ${THEME.colors.border}`,
     animation: 'fadeIn 0.2s ease-out',
     transform: 'none',
-    top: 0, // These will be overridden by the positioning logic
-    left: 0, // These will be overridden by the positioning logic
-    margin: 0,
-    maxWidth: '320px',
-    width: 'auto',
-    display: 'inline-block',
+    // top: 0, // These will be overridden by the positioning logic
+    // left: 0, // These will be overridden by the positioning logic
+    // margin: 0,
+    // maxWidth: '320px',
+    // width: 'auto',
+    // display: 'inline-block',
     
     [MEDIA_QUERIES.mobile]: {
       padding: '8px 10px',

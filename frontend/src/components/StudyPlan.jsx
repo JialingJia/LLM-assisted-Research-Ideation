@@ -324,6 +324,8 @@ const StudyPlan = ({
         allowContentEditing={allowContentEditing}
         allowLLMInstructions={allowLLMInstructions}
         onCreateSnapshot={onCreateSnapshot}
+        sectionType="plan" 
+        researchIdea={confirmedResearchIdea} 
         compareButton={
           showCompareButton ? (
             <CompareButton

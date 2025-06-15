@@ -1453,7 +1453,7 @@ function App() {
                 disabled={isPipelineRunning || isLoading}
                 startDecorator={isPipelineRunning ? <CircularProgress size="sm" /> : null}
               >
-                {isPipelineRunning ? 'Processing...' : 'Run Research Pipeline'}
+                {isPipelineRunning ? 'Processing...' : 'Draft the Full Proposal'}
               </Button>
             </Stack>
           </Box>

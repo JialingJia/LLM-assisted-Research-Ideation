@@ -5,7 +5,8 @@ import {
   Button,
   Stack,
   CircularProgress,
-  Checkbox
+  Checkbox,
+  Skeleton
 } from '@mui/joy';
 import SaveIcon from '@mui/icons-material/Save';
 import LexicalEditorComponent from './LexicalEditor/LexicalEditorComponent';
@@ -64,6 +65,8 @@ const SynthesisEditor = ({
   allowContentEditing = true,
   allowLLMInstructions = true,
   compareButton,
+  sectionType = "unknown",
+  researchIdea = "",
 }) => {
   // Internal state for content
   const [internalEditableSynthesis, setInternalEditableSynthesis] = useState(synthesis);
@@ -273,11 +276,28 @@ const SynthesisEditor = ({
         overflow: 'hidden'
       }}>
         {processing || synthesizing ? (
-          <Box sx={styles.loadingContainer}>
-            <CircularProgress size="sm" />
-            <Typography level="body-sm" sx={{ ml: 2 }}>
-              Generating...
+          <Box sx={{ 
+            flex: 1,
+            display: 'flex', 
+            flexDirection: 'column',
+            gap: 2,
+            p: 2,
+            width: '100%'
+          }}>
+          {/* <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+            <CircularProgress size="sm" sx={{ mr: 2 }} />
+            <Typography level="body-sm">
+              {processing ? 'Processing content...' : 'Generating content...'}
             </Typography>
+          </Box> */}      
+          <Skeleton variant="text" level="h3" width="70%" />
+          <Skeleton variant="text" level="body-sm" width="90%" />
+          <Skeleton variant="text" level="body-sm" width="85%" />
+          <Skeleton variant="text" level="body-sm" width="80%" />
+          <Skeleton variant="text" level="body-sm" width="88%" />
+          <Skeleton variant="text" level="body-sm" width="75%" />
+          <Skeleton variant="text" level="body-sm" width="82%" />
+          <Skeleton variant="text" level="body-sm" width="78%" />
           </Box>
         ) : (
           <LexicalEditorComponent
@@ -288,6 +308,8 @@ const SynthesisEditor = ({
             isLoading={processing || synthesizing} // Pass loading state
             isApiUpdate={internalIsApiUpdate} // Pass the API update flag
             readOnly={!allowContentEditing}
+            sectionType={sectionType}
+            researchIdea={researchIdea}
           />
         )}
       </Box>

@@ -19,6 +19,7 @@ const initAnalytics = (currentVariant = 'FULL') => {
     selectedImprovementsCount: 0,  
     totalPapersSelected: 0,   
     totalImprovementsSelected: 0, 
+    textReviseCount:0,
     startDate: new Date().toISOString(),
     currentVariant: currentVariant
   };
@@ -112,6 +113,7 @@ export const trackGenerateMoreReflections = () => incrementMetric('generateMoreR
 export const trackCustomImprovement = () => incrementMetric('customImprovementsCount');
 export const trackPapersSelected = () => incrementMetric('selectedPapersCount');
 export const trackImprovementsSelected = () => incrementMetric('selectedImprovementsCount');
+export const trackTextRevision = () => incrementMetric('textReviseCount');
 
 // Legacy functions maintained for backward compatibility
 export const trackTotalPapersSelected = (count) => {
@@ -158,6 +160,7 @@ export const getAnalyticsSummaryAndReset = (currentVariant) => {
 * **Literature searches performed:** ${analytics.searchQueriesCount}
 * **Process and synthesis operations:** ${analytics.processAndSynthesisCount}
 * **LLM instruction submissions:** ${analytics.llmInstructionCount}
+* **LLM text revise submissions:** ${analytics.textReviseCount}
 * **Editor content saves:** ${analytics.editorSaveCount}
 * **Research regenerations:** ${analytics.researchRegenerationCount}
 * **Research pipeline runs:** ${analytics.pipelineRunCount}

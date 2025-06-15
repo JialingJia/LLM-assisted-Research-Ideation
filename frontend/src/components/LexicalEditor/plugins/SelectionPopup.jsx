@@ -4,7 +4,19 @@ import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $getSelection, $isRangeSelection } from 'lexical';
 import { styles } from '../styles';
 
-function EnhancedSelectionPopupPlugin({ 
+// Import Joy UI components
+import {
+  Button,
+  Input,
+  Box,
+  Typography,
+  IconButton
+} from '@mui/joy';
+import SendIcon from '@mui/icons-material/Send';
+import CloseIcon from '@mui/icons-material/Close';
+import MapsUgcIcon from '@mui/icons-material/MapsUgcOutlined';
+
+function SelectionPopupPlugin({ 
   onReviseSelection,
   buttonText = "Revise",
   placeholder = "How should this text be revised?",
@@ -14,15 +26,15 @@ function EnhancedSelectionPopupPlugin({
   const [selectionInfo, setSelectionInfo] = useState({
     isVisible: false,
     selectedText: '',
-    initialRect: null,        // The rect when selection was made
-    initialScrollY: 0         // Window scroll position when selection was made
+    initialRect: null,
+    initialScrollY: 0,
+    cursorOffset: 0
   });
   const [popupStage, setPopupStage] = useState(1); // 1 = button, 2 = input
   const [instruction, setInstruction] = useState('');
   
   // Refs for DOM elements
   const popupRef = useRef(null);
-  const arrowRef = useRef(null);
   const inputRef = useRef(null);
   const editorRootRef = useRef(null);
   const portalRootRef = useRef(null);
@@ -66,12 +78,10 @@ function EnhancedSelectionPopupPlugin({
       
       setTimeout(() => {
         const selection = window.getSelection();
-        if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return;
+        if (!selection || selection.rangeCount === 0) return;
         
         const range = selection.getRangeAt(0);
         const text = selection.toString().trim();
-        
-        if (!text) return;
         
         // Check if selection is in our editor
         let node = range.commonAncestorContainer;
@@ -90,11 +100,61 @@ function EnhancedSelectionPopupPlugin({
         const rect = range.getBoundingClientRect();
         const scrollY = window.scrollY;
         
+        // Calculate cursor position / offset for insertion mode
+        let cursorOffset = 0;
+        
+        // If it's a cursor position (no selection), get cursor offset
+        if (text.length === 0) {
+          // Get the cursor position using Lexical editor state
+          editor.update(() => {
+            const selection = $getSelection();
+            if ($isRangeSelection(selection) && selection.isCollapsed()) {
+              // Get the offset from the beginning of the document
+              const anchor = selection.anchor;
+              cursorOffset = anchor.offset;
+              
+              // If the cursor is in a node that's not at the beginning of the document,
+              // we need to add the length of all preceding text
+              let currentNode = anchor.getNode();
+              
+              // Traverse up to get parent paragraph
+              let parentParagraph = currentNode;
+              while (parentParagraph && parentParagraph.getType() !== 'paragraph') {
+                parentParagraph = parentParagraph.getParent();
+              }
+              
+              if (parentParagraph) {
+                // Get all preceding paragraphs and their text
+                const root = parentParagraph.getParent();
+                if (root) {
+                  const children = root.getChildren();
+                  let totalOffset = 0;
+                  
+                  for (const child of children) {
+                    if (child === parentParagraph) {
+                      // Add the current node's offset
+                      totalOffset += cursorOffset;
+                      break;
+                    }
+                    // Add length of preceding paragraph + 1 for newline
+                    totalOffset += child.getTextContent().length + 1;
+                  }
+                  
+                  cursorOffset = totalOffset;
+                }
+              }
+            }
+          });
+        }
+        
+        // Show popup for both selection and cursor positions
         setSelectionInfo({
           isVisible: true,
-          selectedText: text,
+          selectedText: text, // May be empty string if just cursor
           initialRect: rect,
-          initialScrollY: scrollY
+          initialScrollY: scrollY,
+          isCursorOnly: text.length === 0, // Flag to track if this is just cursor
+          cursorOffset: cursorOffset // Store the cursor position
         });
         setPopupStage(1);
         setInstruction('');
@@ -169,37 +229,6 @@ function EnhancedSelectionPopupPlugin({
       popupRef.current.style.position = 'fixed';
       popupRef.current.style.top = `${top}px`;
       popupRef.current.style.left = `${left}px`;
-      
-      // Position arrow
-      if (arrowRef.current) {
-        let arrowTop = '90%';
-        let arrowLeft = '50%';
-        let transform = 'translate(-50%, 0) rotate(45deg)';
-        let staticSide = 'bottom';
-        
-        if (position === "bottom") {
-          arrowTop = '0';
-          arrowLeft = '50%';
-          transform = 'translate(-50%, -50%) rotate(45deg)';
-          staticSide = 'top';
-        } else if (position === "left") {
-          arrowTop = '50%';
-          arrowLeft = '100%';
-          transform = 'translate(0, -50%) rotate(45deg)';
-          staticSide = 'right';
-        } else if (position === "right") {
-          arrowTop = '50%';
-          arrowLeft = '0';
-          transform = 'translate(-50%, -50%) rotate(45deg)';
-          staticSide = 'left';
-        }
-        
-        arrowRef.current.style.position = 'absolute';
-        arrowRef.current.style.top = arrowTop;
-        arrowRef.current.style.left = arrowLeft;
-        arrowRef.current.style.transform = transform;
-        arrowRef.current.style[staticSide] = '-4px';
-      }
     };
     
     // Initial positioning
@@ -247,6 +276,73 @@ function EnhancedSelectionPopupPlugin({
       return () => clearTimeout(timerId);
     }
   }, [selectionInfo.isVisible, popupStage]);
+
+  // Effect to hide popup when editor is empty or when scrolling
+  useEffect(() => {
+    if (!selectionInfo.isVisible || !editor) return;
+    
+    // Function to check if editor is empty
+    const isEditorEmpty = () => {
+      let isEmpty = false;
+      
+      try {
+        // Try to get content through editor's root element
+        const rootElement = editor.getRootElement();
+        if (rootElement) {
+          const content = rootElement.textContent || '';
+          isEmpty = !content.trim();
+        } else {
+          // Fallback to the editorRootRef if available
+          if (editorRootRef.current) {
+            const content = editorRootRef.current.textContent || '';
+            isEmpty = !content.trim();
+          }
+        }
+      } catch (e) {
+        console.error('Error checking editor content:', e);
+      }
+      
+      return isEmpty;
+    };
+    
+    // Function to hide popup
+    const hidePopup = () => {
+      setSelectionInfo(prev => ({ ...prev, isVisible: false }));
+      setPopupStage(1);
+    };
+    
+    // Combined handler for scroll events
+    const handleScroll = () => {
+      // Hide popup on scroll
+      hidePopup();
+    };
+    
+    // Handler for editor updates
+    const checkEditorContent = () => {
+      // Hide popup if editor is empty
+      if (isEditorEmpty()) {
+        console.log('Editor is empty - hiding popup');
+        hidePopup();
+      }
+    };
+    
+    // Register scroll event listener
+    window.addEventListener('scroll', handleScroll);
+    
+    // Register editor update listener to check content
+    const removeUpdateListener = editor.registerUpdateListener(() => {
+      checkEditorContent();
+    });
+    
+    // Initial check
+    checkEditorContent();
+    
+    // Clean up
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      removeUpdateListener();
+    };
+  }, [selectionInfo.isVisible, editor, setSelectionInfo, setPopupStage]);
   
   // Handle revise button click
   const handleReviseButtonClick = () => {
@@ -255,10 +351,23 @@ function EnhancedSelectionPopupPlugin({
   
   // Handle instruction submission
   const handleInstructionSubmit = () => {
-    if (selectionInfo.selectedText) {
+    if (instruction.trim()) {
+      // Calculate isInsertMode based on whether text is selected
+      const isInsertMode = !selectionInfo.selectedText || selectionInfo.selectedText.trim() === '';
+      
+      console.log('Submitting instruction with:', {
+        selectedText: selectionInfo.selectedText,
+        instruction: instruction.trim(),
+        isInsertMode: isInsertMode,
+        cursorOffset: selectionInfo.cursorOffset // Log cursor offset
+      });
+      
+      // Call the parent handler with the correct isInsertMode value and cursor position
       onReviseSelection(
         selectionInfo.selectedText,
-        instruction.trim() || "rephrase this"
+        instruction.trim(),
+        isInsertMode,
+        selectionInfo.cursorOffset // Pass cursor position to parent handler
       );
       
       // Reset state
@@ -288,50 +397,79 @@ function EnhancedSelectionPopupPlugin({
     return null;
   }
   
-  // Render popup through portal
+  // Render popup through portal with Joy UI components
   return ReactDOM.createPortal(
-    <div
+    <Box
       ref={popupRef}
-      style={{
-        ...styles.selectionPopup,
+      sx={{
         position: 'fixed',
         zIndex: 9999,
-        pointerEvents: 'auto', // Re-enable pointer events for the popup
+        pointerEvents: 'auto',
+        bgcolor: 'background.surface',
+        borderRadius: 'md',
+        boxShadow: 'md',
+        p: 0.5,
+        minWidth: popupStage === 2 ? 300 : 'auto',
+        // border: '1px solid',
+        borderColor: 'divider',
+        backdropFilter: 'blur(8px)',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'all 0.2s ease',
+        overflow: 'hidden',
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div ref={arrowRef} style={styles.popupArrow} />
-      
+      <Box />
       {popupStage === 1 ? (
-        <button
-          style={styles.reviseButton}
+        <Button
+          variant="soft"
+          color="primary"
           onClick={handleReviseButtonClick}
+          size="sm"
+          startDecorator={<MapsUgcIcon />}
         >
-          {buttonText}
-        </button>
+          {selectionInfo.selectedText ? buttonText : "Insert"}
+        </Button>
       ) : (
-        <div style={styles.inputContainer}>
-          <input
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+          <Input
             ref={inputRef}
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            style={styles.popupInput}
+            size="sm"
+            sx={{ flex: 1 }}
             autoFocus
+            variant="outlined"
+            endDecorator={
+              <IconButton 
+                size="sm" 
+                variant="plain" 
+                color="neutral" 
+                onClick={() => setInstruction('')}
+                sx={{ display: instruction ? 'inline-flex' : 'none' }}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            }
           />
           
-          <button
-            style={styles.reviseButton}
+          <Button
+            size="sm"
+            color="primary"
             onClick={handleInstructionSubmit}
+            disabled={!instruction.trim()}
+            startDecorator={<SendIcon />}
           >
             Send
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
-    </div>,
+    </Box>,
     portalRootRef.current
   );
 }
 
-export default EnhancedSelectionPopupPlugin;
+export default SelectionPopupPlugin;

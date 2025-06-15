@@ -1262,6 +1262,115 @@ def generate_improvements():
             'message': f'Error generating improvements: {str(e)}'
         }), 500
         
+@app.route('/api/revise_text', methods=['POST'])
+def revise_text():
+    data = request.json
+    selected_text = data.get('selected_text', '')
+    instruction = data.get('instruction', '')
+    is_cursor_only = data.get('is_cursor_only', False)
+    section_type = data.get('section_type', 'literature')
+    research_idea = data.get('research_idea', '')
+    section_content = data.get('section_content', '')
+    
+    if not instruction:
+        return jsonify({
+            'status': 'error',
+            'message': 'No instruction provided'
+        }), 400
+    
+    try:
+        # Determine if this is a replacement or insertion
+        if is_cursor_only:
+            # Get cursor position
+            cursor_position = data.get('cursor_position', 0)
+            # Split content at cursor position
+            content_before_cursor = section_content[:cursor_position]
+            content_after_cursor = section_content[cursor_position:]
+            
+            # Construct prompt for insertion
+            prompt = f"""
+            You are helping a researcher revise their research document.
+            
+            Section Type: {section_type}
+            Research Topic: {research_idea}
+            
+            Current content of this section:
+            {section_content}
+            
+            The researcher wants to INSERT new text at a specific position marked by [CURSOR].
+            Here's the content with the cursor position marked:
+            {content_before_cursor}[CURSOR]{content_after_cursor}
+            
+            The instruction for what to insert is: "{instruction}"
+            
+            Please output answer to put into the CURSOR point, please make sure the consider the context before and after.
+            """
+        else:
+            # Construct prompt for replacement
+            prompt = f"""
+            You are helping a researcher revise their research document.
+            
+            Section Type: {section_type}
+            Research Topic: {research_idea}
+            
+            Current content of this section:
+            {section_content}
+            
+            The researcher has selected the following text to REPLACE:
+            {selected_text}
+            
+            The instruction for this revision is: "{instruction}"
+            
+            Please output answer to replace the selected text based on user instruction.
+            """
+        
+        llm = ChatOpenAI(
+            model="gpt-4.1",
+            temperature=0.5,
+            max_tokens=2000
+        )
+        
+        # Create a chat prompt template
+        chat_prompt = ChatPromptTemplate.from_messages([
+            ("system", "You are a helpful research assistant that helps researchers revise their documents."),
+            ("user", prompt)
+        ])
+        
+        print(prompt)
+        
+        # Create chain and invoke
+        chain = chat_prompt | llm
+        response = chain.invoke({})
+        
+        if hasattr(response, 'content'):
+            revised_text = response.content
+        elif isinstance(response, dict) and 'content' in response:
+            revised_text = response['content']
+        else:
+            response_str = str(response)
+            content_match = re.search(r"content='([^']+)'", response_str)
+            if content_match:
+                revised_text = content_match.group(1)
+            else:
+                revised_text = response_str
+        
+        return jsonify({
+            'status': 'success',
+            'revised_text': revised_text,
+            'success': True
+        })
+    
+    except Exception as e:
+        import traceback
+        error_traceback = traceback.format_exc()
+        print(f"Error revising text: {e}")
+        print(f"Traceback: {error_traceback}")
+        return jsonify({
+            'status': 'error',
+            'message': f'Error revising text: {str(e)}',
+            'success': False
+        }), 500
+        
 @app.route('/api/logs', methods=['GET', 'OPTIONS'])
 def get_rag_logs():
     """Return recent RAG operation logs."""

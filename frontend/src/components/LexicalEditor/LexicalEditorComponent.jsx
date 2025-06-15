@@ -5,12 +5,16 @@ import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $getRoot, $createParagraphNode, $createTextNode } from 'lexical';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import SelectionPopupPlugin from './plugins/SelectionPopup';
+import { $getRoot, $createParagraphNode, $createTextNode, $getSelection, $isRangeSelection, $getNodeByKey, TextNode } from 'lexical';
+
 import Placeholder from './plugins/Placeholder';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
+import { reviseText } from './revise';
 import './editor.css';
 import styles, { getPlaceholderStyle } from './styles';
-
+import { trackTextRevision } from '../analytics';
 import { createContext, useState } from 'react';
 export const EditorContext = createContext();
 
@@ -24,15 +28,29 @@ const LexicalEditorComponent = ({
   popupPosition = "top",
   autoFocus = false,
   isLoading = false,
-  // New prop to identify API updates
   isApiUpdate = false,
-  readOnly = false
+  readOnly = false,
+  sectionType = "unknown",
+  researchIdea = ""
 }) => {
   // Create editor state that can be shared with other components
   const [editorState, setEditorState] = useState({
     isLoaded: false,
     isFocused: false
   });
+
+  const editorInstanceRef = useRef(null);
+
+  // Capture editor instance for direct access
+  function CaptureEditorPlugin() {
+    const [editor] = useLexicalComposerContext();
+    
+    useEffect(() => {
+      editorInstanceRef.current = editor;
+    }, [editor]);
+    
+    return null;
+  }
 
   // Control editability
   function EditabilityPlugin({ readOnly }) {
@@ -97,9 +115,7 @@ const LexicalEditorComponent = ({
       }
       
       // Update content if it's an API update or initial load with content
-      if (isApiUpdate || (content && content !== contentRef.current))
-      // if ((isApiUpdate || !isInitializedRef.current) && content && content !== contentRef.current) 
-        {
+      if (isApiUpdate || (content && content !== contentRef.current)) {
         console.log('Updating editor content:', {
           isApiUpdate,
           isInitialized: isInitializedRef.current,
@@ -148,14 +164,9 @@ const LexicalEditorComponent = ({
     editorState.read(() => {
       const root = $getRoot();
       const textContent = root.getTextContent();
-      // Only trigger onChange if content actually changed and is not an API update
-      // if (textContent !== content && !isApiUpdate) {
-      //   onChange(textContent);
-      // }
       if (textContent !== content) {
         onChange(textContent);
       }
-      // onChange(textContent);
     });
   };
 
@@ -212,6 +223,214 @@ const LexicalEditorComponent = ({
   // This drastically reduces unnecessary remounts
   const editorKey = `editor-${isLoading ? 'loading' : 'editing'}`;
 
+  // Improved highlight plugin with better logging and fallbacks
+  function HighlightPlugin() {
+    const [editor] = useLexicalComposerContext();
+    const [highlightedNodes, setHighlightedNodes] = useState([]);
+    
+    // Debug render to verify state
+    console.log('HighlightPlugin rendered with nodes:', highlightedNodes);
+    
+    // Use effect to add/remove the highlight class
+    useEffect(() => {
+      if (!editor) {
+        console.log('No editor in highlight effect');
+        return;
+      }
+      
+      if (highlightedNodes.length === 0) {
+        console.log('No nodes to highlight');
+        return;
+      }
+      
+      console.log('Highlight effect running with nodes:', highlightedNodes);
+      
+      // Use a timeout to ensure DOM is updated
+      const addClassTimer = setTimeout(() => {
+        // Function to add highlight class to DOM nodes
+        highlightedNodes.forEach(nodeKey => {
+          try {
+            // Try to get the DOM element for this node
+            const element = editor.getElementByKey(nodeKey);
+            console.log(`Element for node ${nodeKey}:`, element);
+            
+            if (element) {
+              // Add inline style as a backup approach
+              element.style.backgroundColor = 'rgba(255, 255, 0, 0.4)';
+              
+              // Also add the class for the animation
+              element.classList.add('highlight-added');
+              console.log('Added highlight to element:', element);
+              
+              // Log computed style to debug
+              const style = window.getComputedStyle(element);
+              console.log('Element styles:', {
+                backgroundColor: style.backgroundColor,
+                animation: style.animation,
+                transition: style.transition
+              });
+            } else {
+              console.error(`Element not found for node key: ${nodeKey}`);
+              
+              // Try alternate approach - get all nodes and log their keys
+              document.querySelectorAll('[data-lexical-node]').forEach(el => {
+                console.log('Found node with key:', el.getAttribute('data-lexical-key'));
+              });
+            }
+          } catch (e) {
+            console.error('Error in highlight effect:', e);
+          }
+        });
+      }, 10);
+      
+      // Remove highlight class after animation completes
+      const removeClassTimer = setTimeout(() => {
+        console.log('Removing highlights');
+        highlightedNodes.forEach(nodeKey => {
+          try {
+            const element = editor.getElementByKey(nodeKey);
+            if (element) {
+              // Remove inline style
+              element.style.backgroundColor = '';
+              // Remove class
+              element.classList.remove('highlight-added');
+            }
+          } catch (e) {
+            console.error('Error removing highlight:', e);
+          }
+        });
+        
+        // Clear the highlighted nodes
+        setHighlightedNodes([]);
+      }, 1600); // Slightly longer than animation
+      
+      return () => {
+        clearTimeout(addClassTimer);
+        clearTimeout(removeClassTimer);
+      };
+    }, [editor, highlightedNodes]);
+    
+    // Register command to highlight nodes
+    useEffect(() => {
+      if (!editor) return;
+      
+      console.log('Registering highlight command');
+      
+      // Use a string constant for the command
+      const HIGHLIGHT_COMMAND = 'highlight-nodes';
+      
+      return editor.registerCommand(
+        HIGHLIGHT_COMMAND,
+        (nodesToHighlight) => {
+          console.log('Highlight command received:', nodesToHighlight);
+          if (Array.isArray(nodesToHighlight) && nodesToHighlight.length > 0) {
+            setHighlightedNodes(nodesToHighlight);
+            return true;
+          }
+          return false;
+        },
+        1 // Priority
+      );
+    }, [editor]);
+    
+    return null;
+  }
+
+  const handleReviseSelection = async (selectedText, instruction, isInsertMode, cursorOffset) => {
+    const editor = editorInstanceRef.current;
+    if (!editor) {
+      console.error('Editor reference is undefined');
+      return;
+    }
+    
+    // Capture the current editor state so we can restore it later
+    const currentState = editor.getEditorState();
+    const savedState = currentState.clone();
+    
+    trackTextRevision()
+
+    // Get the current section content for the API call
+    let sectionContent = '';
+    currentState.read(() => {
+      const root = $getRoot();
+      sectionContent = root.getTextContent();
+    });
+    
+    try {
+      // Call the API to get the revised text
+      // Pass cursorOffset as cursor_position to the API
+      const result = await reviseText(
+        selectedText,
+        instruction,
+        isInsertMode,
+        sectionType || 'unknown',
+        researchIdea || '',
+        sectionContent,
+        cursorOffset // Pass the cursor position to the API
+      );
+      
+      if (!result.success || !result.revised_text) {
+        console.error('API returned error or no revised text');
+        return;
+      }
+      
+      // Get the revised text from the API
+      const revisedText = result.revised_text;
+      console.log('Received revised text:', revisedText);
+      
+      // Restore the editor state to ensure selection is still valid
+      editor.setEditorState(savedState);
+      
+      // Now update the editor with the revised text
+      let updatedNodeKey = null;
+      
+      editor.update(() => {
+        const selection = $getSelection();
+        
+        if (!$isRangeSelection(selection)) {
+          console.error('No valid range selection found');
+          return;
+        }
+        
+        if (isInsertMode) {
+          // Insert mode: Add text at cursor position
+          selection.insertText(revisedText);
+          
+          // Store the node key for highlighting
+          updatedNodeKey = selection.anchor.getNode().__key;
+        } else {
+          // Replace mode: Replace selected text
+          selection.insertText(revisedText);
+          
+          // Store the node key for highlighting
+          updatedNodeKey = selection.anchor.getNode().__key;
+        }
+      });
+      
+      // After the update, highlight the node
+      if (updatedNodeKey) {
+        highlightNodes(editor, [updatedNodeKey]);
+      }
+    } catch (error) {
+      console.error('Error revising text:', error);
+    }
+  };
+
+  const highlightNodes = (editor, nodeKeys) => {
+    for (const nodeKey of nodeKeys) {
+      setTimeout(() => {
+        const element = editor.getElementByKey(nodeKey);
+        if (element) {
+          element.classList.add('highlight-added');
+          
+          setTimeout(() => {
+            element.classList.remove('highlight-added');
+          }, 1500);
+        }
+      }, 0);
+    }
+  };
+
   return (
     <EditorContext.Provider value={{ editorState, setEditorState }}>
       <LexicalComposer initialConfig={initialConfig} key={editorKey}>
@@ -239,13 +458,16 @@ const LexicalEditorComponent = ({
           />
           <HistoryPlugin />
           <OnChangePlugin onChange={handleEditorChange} />
-          {/* {onReviseSelection && (
-            <SimpleSelectionPopupPlugin 
-              onReviseSelection={onReviseSelection} 
+          <CaptureEditorPlugin />
+          <HighlightPlugin />
+          {onReviseSelection && (
+            <SelectionPopupPlugin 
+              onReviseSelection={handleReviseSelection} 
               buttonText={reviseButtonText}
               placeholder={revisionPlaceholder}
+              position={popupPosition}
             />
-          )} */}
+          )}
           <ImprovedContentPlugin 
             content={content}
             isApiUpdate={isApiUpdate}

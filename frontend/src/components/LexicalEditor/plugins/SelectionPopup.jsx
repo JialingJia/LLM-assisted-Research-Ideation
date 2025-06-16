@@ -10,7 +10,8 @@ import {
   Input,
   Box,
   Typography,
-  IconButton
+  IconButton,
+  CircularProgress
 } from '@mui/joy';
 import SendIcon from '@mui/icons-material/Send';
 import CloseIcon from '@mui/icons-material/Close';
@@ -32,6 +33,7 @@ function SelectionPopupPlugin({
   });
   const [popupStage, setPopupStage] = useState(1); // 1 = button, 2 = input
   const [instruction, setInstruction] = useState('');
+  const [isLoading, setIsLoading] = useState(false); // New loading state
   
   // Refs for DOM elements
   const popupRef = useRef(null);
@@ -158,6 +160,7 @@ function SelectionPopupPlugin({
         });
         setPopupStage(1);
         setInstruction('');
+        setIsLoading(false); // Reset loading state
       }, 0);
     };
     
@@ -167,7 +170,7 @@ function SelectionPopupPlugin({
         editorState.read(() => {
           const selection = $getSelection();
           if (!$isRangeSelection(selection) || selection.isCollapsed()) {
-            if (selectionInfo.isVisible) {
+            if (selectionInfo.isVisible && !isLoading) { // Don't hide if loading
               setSelectionInfo(prev => ({ ...prev, isVisible: false }));
             }
           }
@@ -183,7 +186,7 @@ function SelectionPopupPlugin({
       }
       removeUpdateListener();
     };
-  }, [editor, selectionInfo.isVisible]);
+  }, [editor, selectionInfo.isVisible, isLoading]);
   
   // Update popup position on scroll or when selection changes
   useEffect(() => {
@@ -253,7 +256,8 @@ function SelectionPopupPlugin({
         popupRef.current && 
         !popupRef.current.contains(e.target) &&
         editorRootRef.current && 
-        !editorRootRef.current.contains(e.target)
+        !editorRootRef.current.contains(e.target) &&
+        !isLoading // Don't dismiss if loading
       ) {
         setSelectionInfo(prev => ({ ...prev, isVisible: false }));
         setPopupStage(1);
@@ -264,7 +268,7 @@ function SelectionPopupPlugin({
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
     };
-  }, [selectionInfo.isVisible]);
+  }, [selectionInfo.isVisible, isLoading]);
   
   // Focus input in stage 2
   useEffect(() => {
@@ -307,20 +311,24 @@ function SelectionPopupPlugin({
     
     // Function to hide popup
     const hidePopup = () => {
-      setSelectionInfo(prev => ({ ...prev, isVisible: false }));
-      setPopupStage(1);
+      if (!isLoading) { // Don't hide if loading
+        setSelectionInfo(prev => ({ ...prev, isVisible: false }));
+        setPopupStage(1);
+      }
     };
     
     // Combined handler for scroll events
     const handleScroll = () => {
-      // Hide popup on scroll
-      hidePopup();
+      // Hide popup on scroll, but not during loading
+      if (!isLoading) {
+        hidePopup();
+      }
     };
     
     // Handler for editor updates
     const checkEditorContent = () => {
       // Hide popup if editor is empty
-      if (isEditorEmpty()) {
+      if (isEditorEmpty() && !isLoading) {
         console.log('Editor is empty - hiding popup');
         hidePopup();
       }
@@ -342,7 +350,7 @@ function SelectionPopupPlugin({
       window.removeEventListener('scroll', handleScroll);
       removeUpdateListener();
     };
-  }, [selectionInfo.isVisible, editor, setSelectionInfo, setPopupStage]);
+  }, [selectionInfo.isVisible, editor, setSelectionInfo, setPopupStage, isLoading]);
   
   // Handle revise button click
   const handleReviseButtonClick = () => {
@@ -350,30 +358,37 @@ function SelectionPopupPlugin({
   };
   
   // Handle instruction submission
-  const handleInstructionSubmit = () => {
+  const handleInstructionSubmit = async () => {
     if (instruction.trim()) {
+      // Set loading state
+      setIsLoading(true);
+      
       // Calculate isInsertMode based on whether text is selected
       const isInsertMode = !selectionInfo.selectedText || selectionInfo.selectedText.trim() === '';
       
-      console.log('Submitting instruction with:', {
-        selectedText: selectionInfo.selectedText,
-        instruction: instruction.trim(),
-        isInsertMode: isInsertMode,
-        cursorOffset: selectionInfo.cursorOffset // Log cursor offset
-      });
-      
-      // Call the parent handler with the correct isInsertMode value and cursor position
-      onReviseSelection(
-        selectionInfo.selectedText,
-        instruction.trim(),
-        isInsertMode,
-        selectionInfo.cursorOffset // Pass cursor position to parent handler
-      );
-      
-      // Reset state
-      setSelectionInfo(prev => ({ ...prev, isVisible: false }));
-      setInstruction('');
-      setPopupStage(1);
+      try {
+        // Call the parent handler with the correct isInsertMode value and cursor position
+        // Wrap this in a Promise if it's not already returning one
+        await Promise.resolve(
+          onReviseSelection(
+            selectionInfo.selectedText,
+            instruction.trim(),
+            isInsertMode,
+            selectionInfo.cursorOffset // Pass cursor position to parent handler
+          )
+        );
+        
+        // Reset state after successful completion
+        setSelectionInfo(prev => ({ ...prev, isVisible: false }));
+        setInstruction('');
+        setPopupStage(1);
+      } catch (error) {
+        console.error('Error during revision:', error);
+        // You could add error handling UI here
+      } finally {
+        // Always reset loading state
+        setIsLoading(false);
+      }
     }
   };
   
@@ -381,13 +396,17 @@ function SelectionPopupPlugin({
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleInstructionSubmit();
+      if (!isLoading) { // Prevent submission while loading
+        handleInstructionSubmit();
+      }
     } else if (e.key === 'Escape') {
       e.preventDefault();
-      if (popupStage === 2) {
-        setPopupStage(1); // Back to button stage
-      } else {
-        setSelectionInfo(prev => ({ ...prev, isVisible: false }));
+      if (!isLoading) { // Prevent dismissal while loading
+        if (popupStage === 2) {
+          setPopupStage(1); // Back to button stage
+        } else {
+          setSelectionInfo(prev => ({ ...prev, isVisible: false }));
+        }
       }
     }
   };
@@ -410,7 +429,6 @@ function SelectionPopupPlugin({
         boxShadow: 'md',
         p: 0.5,
         minWidth: popupStage === 2 ? 300 : 'auto',
-        // border: '1px solid',
         borderColor: 'divider',
         backdropFilter: 'blur(8px)',
         display: 'flex',
@@ -422,6 +440,7 @@ function SelectionPopupPlugin({
     >
       <Box />
       {popupStage === 1 ? (
+        // Stage 1: Button
         <Button
           variant="soft"
           color="primary"
@@ -432,6 +451,7 @@ function SelectionPopupPlugin({
           {selectionInfo.selectedText ? buttonText : "Insert"}
         </Button>
       ) : (
+        // Stage 2: Input field
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
           <Input
             ref={inputRef}
@@ -460,10 +480,10 @@ function SelectionPopupPlugin({
             size="sm"
             color="primary"
             onClick={handleInstructionSubmit}
-            disabled={!instruction.trim()}
-            startDecorator={<SendIcon />}
+            disabled={!instruction.trim() || isLoading}
+            startDecorator={isLoading ? <CircularProgress size="sm" /> : <SendIcon />}
           >
-            Send
+            {"Send"}
           </Button>
         </Box>
       )}

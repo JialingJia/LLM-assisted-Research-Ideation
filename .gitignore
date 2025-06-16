@@ -50,3 +50,5 @@ reference_extractor.py
 **/new_papers
 **/prompts_backup.py
 **/vector_store_cleanup.py
+
+**/LexicalEditorComponent_backup.jsx

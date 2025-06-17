@@ -147,7 +147,7 @@ const SelectionSidebar = ({
         mb: 2
       }}>
         <Typography level="title-md">
-          Summary
+          Output Preview
         </Typography>
         <IconButton 
           size="sm" 
@@ -162,110 +162,19 @@ const SelectionSidebar = ({
       
       {isExpanded && (
         <>
-          {/* Research Idea */}
-          <Box sx={{ mb: 3 }}>
-            <Typography level="body-sm" fontWeight="bold">
-              Research Idea:
-            </Typography>
-            <Typography level="body-sm" sx={{ mt: 1, color: 'text.secondary' }}>
-              {selectedResearchIdea || combinedTopic || "No research idea selected"}
-            </Typography>
-          </Box>
-          
-          {/* Literature Synthesis */}
-          <Box sx={{ mb: 3 }}>
-            <Typography level="body-sm" fontWeight="bold">
-              Literature Synthesis
-            </Typography>
-            {literatureSynthesis ? (
-              <Typography 
-                level="body-sm" 
-                sx={{ 
-                  mt: 1, 
-                  color: 'text.secondary',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 5,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}
-              >
-                {literatureSynthesis}
-              </Typography>
-            ) : (
-              <Typography level="body-sm" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
-                No synthesis generated yet
-              </Typography>
-            )}
-          </Box>
-          
-          {/* Research Goals */}
-          <Box sx={{ mb: 3 }}>
-            <Typography level="body-sm" fontWeight="bold">
-              Research Goals
-            </Typography>
-            {researchGoals ? (
-              <Typography 
-                level="body-sm" 
-                sx={{ 
-                  mt: 1, 
-                  color: 'text.secondary',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 5,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}
-              >
-                {researchGoals}
-              </Typography>
-            ) : (
-              <Typography level="body-sm" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
-                No research goals generated yet
-              </Typography>
-            )}
-          </Box>
-          
-          {/* Study Plan */}
-          <Box sx={{ mb: 3 }}>
-            <Typography level="body-sm" fontWeight="bold">
-              Study Plan
-            </Typography>
-            {studyPlan ? (
-              <Typography 
-                level="body-sm" 
-                sx={{ 
-                  mt: 1, 
-                  color: 'text.secondary',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 5,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}
-              >
-                {studyPlan}
-              </Typography>
-            ) : (
-              <Typography level="body-sm" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
-                No study plan generated yet
-              </Typography>
-            )}
-          </Box>
-
-          {/* References Section - Updated to maintain original numbering */}
+          {/* References Section */}
           {formattedReferencesList.length > 0 && (
-            <Box sx={{ mb: 3 }}>
+            <Box sx={{ mb: 2 }}>
               <Typography level="body-sm" fontWeight="bold">
                 References
               </Typography>
               <Box 
                 sx={{ 
                   mt: 1,
-                  p: 1.5, 
+                  p: 1, 
                   bgcolor: 'neutral.50', 
                   borderRadius: 'sm',
-                  maxHeight: '150px',
+                  maxHeight: '350px',
                   overflow: 'auto'
                 }}
               >
@@ -275,7 +184,6 @@ const SelectionSidebar = ({
                     level="body-sm" 
                     sx={{ 
                       color: 'text.secondary',
-                      fontStyle: 'italic',
                       fontSize: '0.8rem',
                       mb: 0.5,
                       whiteSpace: 'normal',
@@ -296,7 +204,7 @@ const SelectionSidebar = ({
                           display: 'inline-block'
                         }}
                       >
-                        [PDF]
+                      [PDF]
                       </Link>
                     )}
                   </Typography>
@@ -304,6 +212,107 @@ const SelectionSidebar = ({
               </Box>
             </Box>
           )}
+          {/* Research Idea */}
+          <Box sx={{ mb: 2 }}>
+            <Typography level="body-sm" fontWeight="bold">
+              Research Idea
+            </Typography>
+            <Typography 
+              level="body-xs" 
+              sx={{ 
+                mt: 0, 
+                color: 'text.secondary',
+                display: '-webkit-box',
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+              >
+              {selectedResearchIdea || combinedTopic || "No research idea selected"}
+            </Typography>
+          </Box>
+          
+          {/* Literature Synthesis */}
+          <Box sx={{ mb: 2 }}>
+            <Typography level="body-sm" fontWeight="bold">
+              Literature Synthesis
+            </Typography>
+            {literatureSynthesis ? (
+              <Typography 
+                level="body-xs" 
+                sx={{ 
+                  mt: 0, 
+                  color: 'text.secondary',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {literatureSynthesis}
+              </Typography>
+            ) : (
+              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+                No synthesis generated yet
+              </Typography>
+            )}
+          </Box>
+          
+          {/* Research Goals */}
+          <Box sx={{ mb: 2 }}>
+            <Typography level="body-sm" fontWeight="bold">
+              Research Goals
+            </Typography>
+            {researchGoals ? (
+              <Typography 
+                level="body-xs" 
+                sx={{ 
+                  mt: 0, 
+                  color: 'text.secondary',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {researchGoals}
+              </Typography>
+            ) : (
+              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+                No research goals generated yet
+              </Typography>
+            )}
+          </Box>
+          
+          {/* Study Plan */}
+          <Box sx={{ mb: 2 }}>
+            <Typography level="body-sm" fontWeight="bold">
+              Study Plan
+            </Typography>
+            {studyPlan ? (
+              <Typography 
+                level="body-xs" 
+                sx={{ 
+                  mt: 0, 
+                  color: 'text.secondary',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {studyPlan}
+              </Typography>
+            ) : (
+              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+                No study plan generated yet
+              </Typography>
+            )}
+          </Box>
         </>
       )}
       

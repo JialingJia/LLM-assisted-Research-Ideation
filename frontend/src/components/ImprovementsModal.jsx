@@ -111,7 +111,7 @@ const ImprovementsModal = ({
           <Typography id="improvements-modal-title" level="h5" sx={{mr:1}}>
             {autoSelectAllImprovements 
               ? "Research Refinement" 
-              : "Select Improvements for Research Refinement"}
+              : "Refine Research"}
           </Typography>
 
           {/* Add refresh button */}
@@ -167,7 +167,7 @@ const ImprovementsModal = ({
         {allowSuggestedImprovements && (
           <Box sx={{ mb: 1 }}>
             <Typography level="title-sm" sx={{ mb: 1 }}>
-              {autoSelectAllImprovements ? "Suggested Improvements" : "LLM-Suggested Improvements"}
+              {autoSelectAllImprovements ? "Suggested Improvements" : "AI-Suggested Improvements"}
             </Typography>
             {isLoading && (
               <Box sx={{ 
@@ -292,7 +292,7 @@ const ImprovementsModal = ({
         {/* Whether to generate a complete new idea */}
         <Box sx={{ mb: 0 }}>
           <FormControl>
-            <FormLabel id="generate-new-idea-label">Renaming the research idea?</FormLabel>
+            <FormLabel id="generate-new-idea-label">Refining the research idea?</FormLabel>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 checked={generateNewIdea}
@@ -300,7 +300,7 @@ const ImprovementsModal = ({
                 id="generate-new-idea"
               />
               <Typography level="body-sm">
-                If selected, the system will generate a new research idea name based on your selected improvements. If not selected, the system will retain the previous idea name, only revising the corresponding content.
+                If selected, the system will refine your research idea based on selected improvements. If not selected, the system will retain the previous idea, only revising the corresponding content.
               </Typography>
             </Box>
           </FormControl>

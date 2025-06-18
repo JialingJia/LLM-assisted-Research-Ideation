@@ -935,7 +935,7 @@ const CriteriaSidebar = ({
           startDecorator={isDirectRefinementLoading ? <CircularProgress size="sm" /> : <RefreshIcon />}
         >
           {isDirectRefinementLoading ? 'Analyzing Research...' : 
-            (allowEvaluationStep ? "Use LLM for Evaluation and Revision" : "Revise Proposal based on LLM suggestions")}
+            (allowEvaluationStep ? "Use AI for Evaluation and Revision" : "Revise Proposal based on LLM suggestions")}
         </Button>
       </Box>
       

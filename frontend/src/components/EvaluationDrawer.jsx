@@ -387,7 +387,7 @@ const EvaluationDrawer = ({
       )}
       
       <Typography level="body-md" textAlign="center" sx={{ mb: 4 }}>
-        Click the button below to evaluate your research using LLM. 
+        Click the button below to evaluate your research using AI. 
         This will analyze your research idea, literature synthesis, 
         research goals, and study plan against the defined criteria.
       </Typography>
@@ -401,7 +401,7 @@ const EvaluationDrawer = ({
         startDecorator={isLoading ? <CircularProgress size="sm" /> : null}
         sx={{ minWidth: '220px' }}
       >
-        {isLoading ? 'Evaluating...' : 'Run LLM Evaluation'}
+        {isLoading ? 'Evaluating...' : 'Run AI Evaluation'}
       </Button>
     </Box>
   );
@@ -559,7 +559,7 @@ const EvaluationDrawer = ({
           fullWidth
           onClick={handleOpenImprovementsWithFeedback}
         >
-          Revise Proposal based on LLM suggestions
+          Revise based on AI Reflections
         </Button>
       </Box>
     </>
@@ -623,7 +623,7 @@ const EvaluationDrawer = ({
           {researchData.researchIdea || "No research idea provided"}
         </Typography> */}
         <Typography level="body-sm" fontWeight="light" sx={{ color: "text.secondary", fontStyle: 'italic' }}>
-            Below are the LLM's reflections on the current research proposal. Click each point for more detailed insights, give thumbs up/down feedback, or generate additional reflections.
+            Below are the AI reflections on the current research proposal. Click each point for more detailed insights, give thumbs up/down feedback, or generate additional reflections.
         </Typography>
       </Box>
 

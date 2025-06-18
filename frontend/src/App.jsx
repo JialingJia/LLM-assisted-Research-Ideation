@@ -1390,10 +1390,10 @@ function App() {
           <Box>
             <Typography level="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <img src={Logo} alt="GrantSmith Logo" style={{ width: 40, height: 40 }} />
-              GrantSmith
+              ResearchGuru
             </Typography>
             <Typography level="body-mx" sx={{ mb: 0, color: 'black'}}>
-              An AI-powered assistant that helps researchers craft compelling grant proposals
+              An AI-powered assistant to help craft research plans
             </Typography>
           </Box>
           {/* Add Variant Selector at the right */}
@@ -1453,7 +1453,7 @@ function App() {
                 disabled={isPipelineRunning || isLoading}
                 startDecorator={isPipelineRunning ? <CircularProgress size="sm" /> : null}
               >
-                {isPipelineRunning ? 'Processing...' : 'Draft the Full Proposal'}
+                {isPipelineRunning ? 'Processing...' : 'Draft the Full Research'}
               </Button>
             </Stack>
           </Box>

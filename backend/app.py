@@ -738,9 +738,9 @@ def evaluate_research():
         evaluation_results = rag_system.evaluate_research(
             research_data=research_data,
             criteria=criteria,
-            model_name="claude-3-5-sonnet-20240620",
+            model_name="claude-3-7-sonnet-latest",
             temperature=0.7,
-            top_k=8,
+            top_k=4,
             use_web_search=False
         )
         
@@ -1074,7 +1074,7 @@ def generate_more_reflections():
             research_data=research_data,
             criterion=criterion,
             existing_reflections=existing_reflections,
-            model_name="claude-3-5-sonnet-20240620",
+            model_name="claude-3-7-sonnet-latest",
             temperature=0.5,
             top_k=6,
             use_web_search=False
@@ -1125,7 +1125,7 @@ def generate_improvements():
         
         # Initialize the Claude model through LangChain
         model = ChatAnthropic(
-            model="claude-3-5-sonnet-20240620",
+            model="claude-3-7-sonnet-latest",
             anthropic_api_key=api_key,
             temperature=0.4,
             max_tokens=6000

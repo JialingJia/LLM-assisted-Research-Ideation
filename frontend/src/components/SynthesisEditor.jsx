@@ -317,10 +317,10 @@ const SynthesisEditor = ({
       </Box>
       
       {/* Action Bar */}
-      {(allowContentEditing || allowLLMInstructions) && (
       <Box sx={styles.actionBar}>
         {/* Left Side - Instruction Popup */}
         <Box sx={{ display: 'flex', width:"100%", justifyContent:"space-between", alignItems: 'center' }}>
+          {(allowContentEditing || allowLLMInstructions) && (
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <InstructionPopup
               onSubmit={handleInstructionSubmit}
@@ -341,13 +341,12 @@ const SynthesisEditor = ({
               Save
             </Button>
           </Box>
-
+          )}
           <Box>
             {compareButton}
           </Box>
         </Box>
       </Box>
-      )}
     </Box>
   );
 };

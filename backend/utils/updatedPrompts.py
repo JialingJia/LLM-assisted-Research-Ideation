@@ -278,12 +278,13 @@ Important instructions:
 2. Reflection could include both strengths and limitations
 3. Ground your evaluation in the retrieved academic context where possible
 4. Do not include citations in your evaluation
+5. Use the exact numeric ID value provided for each criterion, not its name
 
 Return your evaluation as a JSON object with the following structure:
 {{
     "evaluations": [
         {{
-            "criteriaId": 1,
+            "criteriaId": <NUMERIC_ID>,
             "reflections": ["Detailed reflection"],
         }},
         ...
@@ -325,7 +326,6 @@ Please provide 1-2 NEW critical reflections that:
 2. Provide short and concise analysis of the research proposal based on the criterion
 3. Explore different aspects or angles not covered in existing reflections
 4. Include both strengths and limitations
-5. Do not include citations in your evaluation
 
 Return your reflections as a JSON array:
 {{

@@ -1170,7 +1170,12 @@ class SimpleResearchRAG:
         # Format criteria list for the prompt
         criteria_text = ""
         for criterion in criteria:
-            criteria_text += f"- {criterion['name']}: {criterion['description']}\n"
+            criterion_id = criterion.get('id')
+            criterion_name = criterion.get('name', '')
+            criterion_description = criterion.get('description', '')
+            
+            # Include the ID in the criteria text so the LLM knows to use it
+            criteria_text += f"ID: {criterion_id} - {criterion_name}: {criterion_description}\n\n"
             
         # Combine all research components for context retrieval
         research_text = f"{research_idea} {literature_synthesis} {research_goals} {study_plan}"

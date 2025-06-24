@@ -321,12 +321,12 @@ I need additional critical reflections for a research proposal based on a specif
 # Retrieved Academic Context
 {context}
 
-Please provide 1-2 NEW critical reflections that:
+Please provide 1-2 NEW critical reflections based on the new retrieved academic context that:
 1. Are different from the existing reflections
 2. Provide short and concise analysis of the research proposal based on the criterion
 3. Explore different aspects or angles not covered in existing reflections
 4. Include both strengths and limitations
-5. IMPORTANT, do not specify documents references in the new reflections
+5. IMPORTANT, do not specify document references in the new reflections
 
 Return your reflections as a JSON array:
 {{

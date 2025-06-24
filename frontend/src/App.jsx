@@ -1230,7 +1230,7 @@ function App() {
             const paperTitles = autoSearchInfo.new_papers
               .map(p => `${p.title} (${p.years})`)
               .join('; ');
-            setProcessingStatus(`✅ Auto-added ${autoSearchInfo.found_papers} recent papers: ${paperTitles}`);
+            setProcessingStatus(`✅ Auto-added recent papers: ${paperTitles}`);
           } else {
             setProcessingStatus(`ℹ️ Auto-search completed: ${autoSearchInfo.message}`);
           }

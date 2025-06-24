@@ -326,6 +326,7 @@ Please provide 1-2 NEW critical reflections that:
 2. Provide short and concise analysis of the research proposal based on the criterion
 3. Explore different aspects or angles not covered in existing reflections
 4. Include both strengths and limitations
+5. No need to directly specify references from the new academic context
 
 Return your reflections as a JSON array:
 {{

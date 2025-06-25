@@ -188,7 +188,7 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
                     if targeted_query and targeted_query != query and len(targeted_query) > 10:
                         search_query = targeted_query
                         query_expanded = True
-                        print(f"✅ Using targeted search query")
+                        print(f"✅ Using targeted search query:", search_query)
                     else:
                         print(f"⚠️ Query expansion didn't improve query, using original")
                         

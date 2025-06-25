@@ -125,10 +125,10 @@ class ImprovedResearchRAGSystem:
         evaluation_criteria: List[Dict],
         model_name: str = "gpt-4o-mini",
         temperature: float = 0.7
-    ) -> str:
+        ) -> str:
         """
         Generate a single targeted search query based on evaluation criteria improvements.
-        Reuses existing LLM infrastructure with a simplified approach.
+        Creates simpler, more effective queries for academic search engines.
         
         Args:
             query: Original research query
@@ -154,14 +154,12 @@ class ImprovedResearchRAGSystem:
             {improvements_text}
 
             Generate ONE specific search query to find academic papers that would help address these improvements. 
-            The query should be optimized for academic paper databases and focus on the most important improvements mentioned above.
-
-            Guidelines:
-            - Include the main research domain from the original topic
-            - Incorporate key improvement areas (methodology, recent developments, etc.)
-            - Use academic search terms and keywords
-            - Keep it concise but comprehensive
-            - Focus on finding papers that would fill the identified gaps
+            
+            IMPORTANT GUIDELINES:
+            1. Create a simple, clean query using 3-5 key terms - do NOT use boolean operators like AND, OR, NOT
+            2. Do NOT use quotation marks, parentheses, or special operators
+            3. Focus on the core concepts plus one or two improvement areas
+            4. Use standard academic keywords that would appear in titles/abstracts
 
             Generate only the search query (no explanation needed):"""
         )
@@ -177,6 +175,14 @@ class ImprovedResearchRAGSystem:
             
             # Clean up the response
             targeted_query = targeted_query.strip().strip('"').strip("'")
+            targeted_query = targeted_query.replace(" AND ", " ")
+            targeted_query = targeted_query.replace(" OR ", " ")
+            targeted_query = targeted_query.replace(" NOT ", " ")
+            targeted_query = targeted_query.replace('"', '').replace("'", "")
+            targeted_query = targeted_query.replace("(", "").replace(")", "")
+            
+            # Remove any extra spaces
+            targeted_query = " ".join(targeted_query.split())
             
             print(f"✅ Generated targeted search query: '{targeted_query}'")
             

@@ -923,12 +923,12 @@ def refine_research():
             
         # Add Auto-search for latest papers before synthesis
         print(f"🔍 Step 0: Auto-searching for latest papers related to: '{improved_idea}'")
-        auto_search_results = auto_search_and_process_papers(improved_idea, limit=5)
+        auto_search_results = auto_search_and_process_papers(improved_idea, limit=5, evaluation_criteria=evaluation_criteria)
         
         # Now use the improved idea as the query for the research pipeline
         word_limits = {
             "literature_exploration": 250,
-            "research_goals": 100,
+            "research_goals": 150,
             "study_plan": 300
         }
         
@@ -938,7 +938,7 @@ def refine_research():
             # model_name="gpt-4.1-mini",
             model_name="gpt-4.1",
             temperature=0.5,
-            top_k=3,
+            top_k=8,
             word_limit=word_limits,
             use_web_search=True,
             specific_file_ids=specific_file_ids,

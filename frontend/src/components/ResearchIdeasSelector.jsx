@@ -9,7 +9,7 @@ import {
   ListItem,
   Button,
   Box,
-  Input,
+  Textarea,
   Chip,
   IconButton
 } from '@mui/joy';
@@ -104,10 +104,12 @@ const ResearchIdeasSelector = ({ ideas, combinedTopic, onSelectIdea, onConfirmSe
             >
               {editingIndex === index ? (
                 <Box sx={{ display: 'flex', width: '100%', alignItems: 'center' }}>
-                  <Input
+                  <Textarea
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
                     placeholder="Edit research idea"
+                    minRows={2}
+                    maxRows={5}
                     sx={{ flex: 1 }}
                     autoFocus
                     onKeyPress={(e) => {

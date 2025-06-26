@@ -3,9 +3,7 @@ import {
   Typography,
   Box,
   Button,
-  CircularProgress,
   Alert,
-  IconButton
 } from '@mui/joy';
 import SearchIcon from '@mui/icons-material/Search';
 import SearchResultsDrawer from './SearchResultsDrawer';
@@ -510,7 +508,6 @@ const LiteratureExploration = ({
       
       {/* Synthesis Editor Component - Now using the centralized citation system */}
       <SynthesisEditor
-        // key={`editor-${isApiUpdate ? 'api' : 'user'}-${synthesis?.substring(0, 20)}`}
         synthesis={getContentToDisplay()}
         formattedSynthesis={formattedSynthesis} // Pass the formatted version with numerical citations
         isEditing={isEditing}

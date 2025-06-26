@@ -115,6 +115,10 @@ const LexicalEditorComponent = ({
         return;
       }
       
+      // Capture the active element before updating content
+      const activeElement = document.activeElement;
+      const wasEditorFocused = activeElement && activeElement.closest('.editor-container');
+      
       // Update content if it's an API update or initial load with content
       if (isApiUpdate || (content && content !== contentRef.current)) {
         console.log('Updating editor content:', {
@@ -122,6 +126,14 @@ const LexicalEditorComponent = ({
           isInitialized: isInitializedRef.current,
           contentLength: content?.length
         });
+        
+        // If this is an API update and the editor wasn't focused, 
+        // temporarily make the editor non-editable to prevent focus changes
+        let wasEditable = true;
+        if (isApiUpdate && !wasEditorFocused) {
+          wasEditable = editor.isEditable();
+          editor.setEditable(false);
+        }
         
         editor.update(() => {
           const root = $getRoot();
@@ -154,6 +166,23 @@ const LexicalEditorComponent = ({
         
         // Update refs
         contentRef.current = content;
+        
+        // If we temporarily made the editor non-editable, restore its state
+        if (isApiUpdate && !wasEditorFocused && wasEditable) {
+          // Use setTimeout to ensure the content update completes first
+          setTimeout(() => {
+            editor.setEditable(wasEditable);
+            
+            // If another element had focus, make sure it keeps focus
+            if (activeElement && activeElement !== document.body) {
+              setTimeout(() => {
+                if (document.activeElement !== activeElement) {
+                  activeElement.focus();
+                }
+              }, 0);
+            }
+          }, 0);
+        }
       }
     }, [editor, content, isApiUpdate]);
     

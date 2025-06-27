@@ -230,15 +230,23 @@ Study Plan:
 
 # 4. RAG-enhanced Research Idea Generation Prompt
 RAG_RESEARCH_IDEAS_PROMPT = """
-Generate {num_ideas} unique and innovative research directions based on the {topic}.
+Brainstorm {num_ideas} novel, feasible, and impactful research directions based on user provided {topic}.
+
+Brainstorming criteria:
+Novel: The research idea presents a new and original contribution to the field.
+Feasible: The research can be completed with available resources and within a reasonable timeframe.
+Impactful: The research has potential to make a significant contribution to theory or practice.
 
 Here is relevant academic context to inspire your ideas:
 {context}
 
+Web Results (Optional):
+{web_results}
+
 INSTRUCTIONS: 
-1. Each idea should point to a different research direction that thinks beyond the academic context provided.
+1. Each idea should point to a different research direction.
 2. Be creative and think about unexplored angles where these fields intersect.
-3. Ground your ideas in the academic literature while pushing boundaries.
+3. Ground your ideas in the academic literature and criteria.
 4. Each idea should be a single sentence without any punctuation, starting with a capital letter.
 5. Do not include citations in your ideas.
 
@@ -447,7 +455,7 @@ def get_rag_research_ideas_prompt() -> PromptTemplate:
     """Returns a PromptTemplate for RAG-enhanced research idea generation."""
     return PromptTemplate(
         template=RAG_RESEARCH_IDEAS_PROMPT,
-        input_variables=["topic", "num_ideas", "context", "format_instructions"]
+        input_variables=["topic", "num_ideas", "context", "web_results","format_instructions"]
     )
 
 def get_rag_research_evaluation_prompt() -> str:

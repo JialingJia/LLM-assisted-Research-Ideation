@@ -1115,7 +1115,8 @@ class SimpleResearchRAG:
             web_results = perform_web_search(combined_topic)
             if web_results:
                 context += f"\n\nWeb Search Results:\n{web_results}"
-            
+        
+        print("web_results for user topics:", web_results)    
         # Initialize the output parser
         output_parser = CommaSeparatedListOutputParser()
             
@@ -1133,6 +1134,7 @@ class SimpleResearchRAG:
             "topic": combined_topic, 
             "num_ideas": num_ideas, 
             "context": context,
+            "web_results": web_results,
             "format_instructions": output_parser.get_format_instructions()
         })
             

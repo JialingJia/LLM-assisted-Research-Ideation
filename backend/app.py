@@ -363,7 +363,7 @@ def generate_research():
             model_name="o4-mini",
             temperature=1,
             top_k=5,
-            use_web_search=False
+            use_web_search=True
         )
         
         return jsonify({

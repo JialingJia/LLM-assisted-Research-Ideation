@@ -20,8 +20,6 @@ from rag_research_with_ids import ImprovedResearchRAGSystem, SimpleResearchRAG
 from datetime import datetime
 
 def get_base_path():
-    """Get the base path for data storage - Railway volume if available, otherwise local path."""
-    # If running on Railway with a volume
     if 'RAILWAY_VOLUME_MOUNT_PATH' in os.environ:
         base_path = os.environ.get('RAILWAY_VOLUME_MOUNT_PATH')
         print(f"Using Railway volume path: {base_path}")
@@ -203,17 +201,6 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
         # Step 1: Search for papers from both sources
         papers = []
         
-        # Search arXiv
-        try:
-            arxiv_search = ArXivSearch()
-            arxiv_papers = arxiv_search.search_papers(search_query, limit=limit*2)  
-            arxiv_formatted = arxiv_search.format_results(arxiv_papers)
-            for paper in arxiv_formatted:
-                paper['source'] = 'arxiv'
-                papers.append(paper)
-        except Exception as e:
-            print(f"❌ ArXiv search failed: {e}")
-        
         # Search Semantic Scholar
         try:
             S2_api_key = os.environ.get("S2_API_KEY")
@@ -226,6 +213,17 @@ def auto_search_and_process_papers(query, limit=2, evaluation_criteria=None):
                     papers.append(paper)
         except Exception as e:
             print(f"❌ Semantic Scholar search failed: {e}")
+            
+        # Search arXiv
+        try:
+            arxiv_search = ArXivSearch()
+            arxiv_papers = arxiv_search.search_papers(search_query, limit=limit*2)  
+            arxiv_formatted = arxiv_search.format_results(arxiv_papers)
+            for paper in arxiv_formatted:
+                paper['source'] = 'arxiv'
+                papers.append(paper)
+        except Exception as e:
+            print(f"❌ ArXiv search failed: {e}")
         
         if not papers:
             return {
@@ -761,7 +759,7 @@ def run_pipeline():
         
         # Add Auto-search for latest papers before synthesis
         print(f"🔍 Step 0: Auto-searching for latest papers related to: '{query}'")
-        auto_search_results = auto_search_and_process_papers(query, limit=5)
+        auto_search_results = auto_search_and_process_papers(query, limit=8)
         
         # Initialize RAG system
         vector_store_dir = os.path.join(base_path, 'vector_store')
@@ -908,7 +906,7 @@ def refine_research():
             
         # Add Auto-search for latest papers before synthesis
         print(f"🔍 Step 0: Auto-searching for latest papers related to: '{improved_idea}'")
-        auto_search_results = auto_search_and_process_papers(improved_idea, limit=5, evaluation_criteria=evaluation_criteria)
+        auto_search_results = auto_search_and_process_papers(improved_idea, limit=8, evaluation_criteria=evaluation_criteria)
         
         # Now use the improved idea as the query for the research pipeline
         word_limits = {

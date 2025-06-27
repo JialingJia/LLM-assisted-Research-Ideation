@@ -478,10 +478,9 @@ class ImprovedResearchRAGSystem:
             
             Current research idea: {current_research_idea}
             
-            {criteria_text}
+            Evaluation feedback: {criteria_text}
             
-            Based on this feedback, generate a new, precise, and one-line research idea. 
-            The new idea should be innovative and address the evaluation criteria.
+            Based on this feedback, generate a new and simple one-line research idea. 
             
             IMPORTANT: 
             1. The idea should be like single research title without any punctuation.

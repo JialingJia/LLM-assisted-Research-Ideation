@@ -491,7 +491,7 @@ const ComparisonModal = ({
                   </Button>
                 )}
                 
-                {sectionsWithChanges.length > 0 && (
+                {/* {sectionsWithChanges.length > 0 && (
                   <Button
                     variant="solid"
                     color="danger"
@@ -499,7 +499,7 @@ const ComparisonModal = ({
                   >
                     Undo whole changes
                   </Button>
-                )}
+                )} */}
               </>
             )}
           </Box>

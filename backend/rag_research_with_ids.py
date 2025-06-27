@@ -96,27 +96,33 @@ class ImprovedResearchRAGSystem:
             user_instruction: Optional user-provided instruction to refine the query
             
         Returns:
-            str: Rewritten query
+            str: A single rewritten query optimized for academic search
         """
         llm = self._get_llm(model_name, temperature)
         
         # Rewrite prompt
         rewrite_prompt = ChatPromptTemplate.from_template(
-            """Provide a better search query to retrieve relevant academic information based on user instruction.
+            """Generate ONE specific and improved search query to retrieve relevant academic information based on the user's original query.
             
             User Instruction: {user_instruction_section}
             
             Original Query: {query}
+            
+            Your task is to create a single, well-structured academic search query that will yield high-quality, relevant results.
             
             Generate only the search query (no explanation needed):
             """
         )
         
         rewriter = rewrite_prompt | llm | StrOutputParser()
-        rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction})
+        rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction or "No additional instructions provided."})
+        
+        # Clean up any unwanted formatting that might be returned
+        rewritten_query = rewritten_query.strip()
         
         print(f"✏️ Rewritten query: '{rewritten_query}'")
         log_rag_operation(f"✏️ Rewritten query: '{rewritten_query}'")
+        
         return rewritten_query
     
     def _generate_targeted_search_query(
@@ -156,7 +162,7 @@ class ImprovedResearchRAGSystem:
             Generate ONE specific search query to find academic papers that would help address these improvements. 
             
             IMPORTANT GUIDELINES:
-            1. Create a simple, clean query using 3-5 key terms - do NOT use boolean operators like AND, OR, NOT
+            1. Create a simple, clean query using 2 or 3 key terms - do NOT use boolean operators like AND, OR, NOT
             2. Do NOT use quotation marks, parentheses, or special operators
             3. Focus on the core concepts plus one or two improvement areas
             4. Use standard academic keywords that would appear in titles/abstracts
@@ -575,6 +581,7 @@ class ImprovedResearchRAGSystem:
         # Step 2: Retrieve relevant chunks (done only once)
         print(f"🔍 Retrieving relevant chunks for all research components...")
         log_rag_operation(f"🔍 Retrieving relevant chunks for all research components...")
+        
         context, base_citation_ids, required_base_citations, relevant_chunks, url_mapping = retrieve_and_prepare_citations_with_ids(
             self.vector_store, 
             rewritten_query,

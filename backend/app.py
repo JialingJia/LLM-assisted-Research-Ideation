@@ -424,21 +424,6 @@ def search_papers():
                     paper['Abstract'] = "Abstract not available"
                 results.append(paper)
         
-        # if source in ['semantic', 'both'] and arxiv_search is not None:
-        #     for paper in results:
-        #         if paper.get('source') == 'semantic_scholar' and not paper.get('URL'):
-        #             print(f"Searching arXiv for URL replacement: {paper.get('Title', '')[:50]}...")
-        #             arxiv_url = find_arxiv_url_for_paper(
-        #                 paper.get('Title', ''),
-        #                 arxiv_search
-        #             )
-        #             if arxiv_url:
-        #                 paper['URL'] = arxiv_url
-        #                 paper['url_source'] = 'arxiv_enhanced'
-        #                 print(f"✅ Found arXiv URL replacement")
-        #             else:
-        #                 print(f"❌ No arXiv URL found")
-        
         # Deduplicate and sort results by publication date
         deduplicated_sorted_results = deduplicate_and_sort_papers(results)
         

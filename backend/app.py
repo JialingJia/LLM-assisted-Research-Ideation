@@ -54,9 +54,9 @@ def serve_react(path):
     return send_from_directory(REACT_BUILD_DIR, 'index.html')
 
 # Configure CORS properly
-# CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
-#                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
-CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
+CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
+                    "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
+# CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
 
 # HELPER FUNCTIONS

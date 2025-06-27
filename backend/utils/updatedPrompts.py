@@ -31,10 +31,9 @@ Web Results (Optional):
 {{web_results}}
 
 INSTRUCTIONS: 
-1. Analyze and synthesize PRIMARILY the information from the provided academic context.
-2. First, identify key themes, patterns, and trends across the literature.
-3. Second, note any significant gaps.
-4. Third, articulate how the proposed research idea helps to address these gaps.
+1. Analyze information from the provided academic context and only synthesize relevant content.
+2. Rationalize the research idea based on the gap identified from the literature.
+3. Finally describe how the proposed research idea helps to address these gaps.
 
 {CITATION_PROMPT}
 

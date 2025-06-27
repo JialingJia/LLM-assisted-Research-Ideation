@@ -380,7 +380,7 @@ class ImprovedResearchRAGSystem:
             Context with these sources:
             {{missing_context}}
             
-            Please revise your answer to include information from ALL the missing sources with proper citations.
+            Please revise your answer to include ONLY relevant information from the missing sources with proper citations.
             Integrate this information naturally into your existing answer. Maintain the overall coherence and flow. 
             Please deliver the response in plain text without any Markdown or formatting. Provide the output as raw text.
             

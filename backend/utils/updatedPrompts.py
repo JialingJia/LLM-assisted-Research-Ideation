@@ -19,9 +19,9 @@ CITATION FORMAT INSTRUCTIONS:
 
 # 1.0. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_INITIAL = f"""
-Based ONLY on the provided literature context, elaborate the motivation of the research idea.
+Based ONLY on the provided academic context, elaborate the motivation of the research idea.
 
-Literature Context:
+Context:
 {{context}}
 
 Research Idea: 
@@ -173,7 +173,7 @@ Research Questions:
 {{research_questions}}
 
 INSTRUCTIONS: 
-1. Use ONLY information from the provided context to design an appropriate research plan.
+1. Selectively use information from the provided context to design an appropriate research plan.
 2. Clearly describe each step for the plan
 3. Don't repeat Literature and Research Questions.
 

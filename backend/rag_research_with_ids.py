@@ -87,43 +87,41 @@ class ImprovedResearchRAGSystem:
     
     def _rewrite_query(self, query: str, model_name: str, temperature: float, user_instruction: Optional[str]) -> str:
         """
-        Rewrite the query to improve retrieval quality.
+        Elaborate on the research idea in the query to improve retrieval of similar text chunks.
         
         Args:
-            query: Original query
+            query: Original research idea query
             model_name: Name of the language model to use
             temperature: Temperature for generation
-            user_instruction: Optional user-provided instruction to refine the query
+            user_instruction: Optional user-provided instruction to guide elaboration
             
         Returns:
-            str: A single rewritten query optimized for academic search
+            str: An elaborated version of the original query optimized for retrieving similar chunks
         """
         llm = self._get_llm(model_name, temperature)
         
-        # Rewrite prompt
-        rewrite_prompt = ChatPromptTemplate.from_template(
-            """Generate ONE specific and improved search query to retrieve relevant academic information based on the user's original query.
+        # Elaboration prompt
+        elaboration_prompt = ChatPromptTemplate.from_template(
+            """Your task is to write a short and precise snippet of the following research idea that describes its motivation and impacts. Please maintain the core meaning but add depth and context.
             
-            User Instruction: {user_instruction_section}
+            Research Idea: {query}
             
-            Original Query: {query}
+            User Guidance: {user_instruction_section}
             
-            Your task is to create a single, well-structured academic search query that will yield high-quality, relevant results.
-            
-            Generate only the search query (no explanation needed):
+            Provide only the elaborated research idea (no explanation):
             """
         )
         
-        rewriter = rewrite_prompt | llm | StrOutputParser()
-        rewritten_query = rewriter.invoke({"query": query, "user_instruction_section": user_instruction or "No additional instructions provided."})
+        elaborator = elaboration_prompt | llm | StrOutputParser()
+        elaborated_query = elaborator.invoke({"query": query, "user_instruction_section": user_instruction or "Elaborate while preserving the original research direction."})
         
-        # Clean up any unwanted formatting that might be returned
-        rewritten_query = rewritten_query.strip()
+        # Clean up any unwanted formatting
+        elaborated_query = elaborated_query.strip()
         
-        print(f"✏️ Rewritten query: '{rewritten_query}'")
-        log_rag_operation(f"✏️ Rewritten query: '{rewritten_query}'")
+        print(f"🔍 Elaborated research query: '{elaborated_query}'")
+        log_rag_operation(f"🔍 Elaborated research query: '{elaborated_query}'")
         
-        return rewritten_query
+        return elaborated_query
     
     def _generate_targeted_search_query(
         self,
@@ -152,14 +150,12 @@ class ImprovedResearchRAGSystem:
         log_rag_operation(f"🎯 Generating targeted search query based on improvements...")
         
         search_expansion_prompt = ChatPromptTemplate.from_template(
-            """You are helping to find academic papers that would improve a research proposal.
+            """Your task is to generate ONE specific search query to find academic papers that would help address identified gaps for the research topic.
 
             Original Research Topic: {query}
 
-            Identified Areas for Improvement:
-            {improvements_text}
-
-            Generate ONE specific search query to find academic papers that would help address these improvements. 
+            Identified Gaps for Improvement:
+            {improvements_text} 
             
             IMPORTANT GUIDELINES:
             1. Create a simple, clean query using 2 or 3 key terms - do NOT use boolean operators like AND, OR, NOT
@@ -472,7 +468,7 @@ class ImprovedResearchRAGSystem:
         
         # Create the prompt
         prompt = ChatPromptTemplate.from_template(
-            """You are an expert research ideation assistant. Your goal is to improve an existing research idea based on evaluation feedback.
+            """Your task is to revise the following research idea.
             
             Original research area: {query}
             
@@ -480,7 +476,7 @@ class ImprovedResearchRAGSystem:
             
             Evaluation feedback: {criteria_text}
             
-            Based on this feedback, generate a new and simple one-line research idea. 
+            Based on this feedback, please generate a new and simple one-line research idea. 
             
             IMPORTANT: 
             1. The idea should be like single research title without any punctuation.
@@ -616,7 +612,7 @@ class ImprovedResearchRAGSystem:
         
             literature = self._generate_with_context(
                 prompt_template=literature_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=previous_literature,
@@ -634,7 +630,7 @@ class ImprovedResearchRAGSystem:
         
             literature = self._generate_with_context(
                 prompt_template=literature_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 word_limit=word_limit.get("literature_exploration"),
@@ -667,7 +663,7 @@ class ImprovedResearchRAGSystem:
             
             research_goals = self._generate_with_context(
                 prompt_template=research_goals_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=previous_literature,
@@ -684,7 +680,7 @@ class ImprovedResearchRAGSystem:
             
             research_goals = self._generate_with_context(
                 prompt_template=research_goals_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,
@@ -717,7 +713,7 @@ class ImprovedResearchRAGSystem:
             
             study_plan = self._generate_with_context(
                 prompt_template=study_plan_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=previous_literature,
@@ -734,7 +730,7 @@ class ImprovedResearchRAGSystem:
             
             study_plan = self._generate_with_context(
                 prompt_template=study_plan_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,
@@ -845,7 +841,7 @@ class ImprovedResearchRAGSystem:
             
             research_goals = self._generate_with_context(
                 prompt_template=research_goals_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 user_instruction=user_instruction,
@@ -904,7 +900,7 @@ class ImprovedResearchRAGSystem:
             
             study_plan = self._generate_with_context(
                 prompt_template=study_plan_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,
@@ -962,7 +958,7 @@ class ImprovedResearchRAGSystem:
             
             literature = self._generate_with_context(
                 prompt_template=literature_template,
-                query=query,
+                query=rewritten_query,
                 context=context,
                 required_citations=formatted_required_citations,
                 literature=literature,

@@ -19,9 +19,9 @@ CITATION FORMAT INSTRUCTIONS:
 
 # 1.0. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_INITIAL = f"""
-Based ONLY on the provided academic context, synthesize the current state of knowledge related to the research idea and articulate how it informs or motivates the idea.
+Based ONLY on the provided literature context, elaborate the motivation of the research idea.
 
-Context:
+Literature Context:
 {{context}}
 
 Research Idea: 
@@ -31,9 +31,9 @@ Web Results (Optional):
 {{web_results}}
 
 INSTRUCTIONS: 
-1. Analyze information from the provided academic context and only synthesize relevant content.
+1. Analyze information from the provided academic context and synthesize relevant content.
 2. Rationalize the research idea based on the gap identified from the literature.
-3. Finally describe how the proposed research idea helps to address these gaps.
+3. Describe how the proposed research idea helps to address these gaps.
 
 {CITATION_PROMPT}
 

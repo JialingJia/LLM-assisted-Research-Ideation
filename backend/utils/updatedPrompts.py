@@ -31,7 +31,7 @@ Web Results (Optional):
 {{web_results}}
 
 INSTRUCTIONS: 
-1. Analyze information from the provided academic context and synthesize relevant content.
+1. Critically analyze information from the provided academic context and synthesize relevant content to the research idea.
 2. Rationalize the research idea based on the gap identified from the literature.
 3. Describe how the proposed research idea helps to address these gaps.
 

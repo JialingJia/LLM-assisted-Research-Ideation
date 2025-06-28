@@ -102,13 +102,13 @@ class ImprovedResearchRAGSystem:
         
         # Elaboration prompt
         elaboration_prompt = ChatPromptTemplate.from_template(
-            """Your task is to write a short and precise snippet of the following research idea that describes its motivation and impacts. Please maintain the core meaning but add depth and context.
+            """Your task is to write a short research snippet of the following research idea that describes its motivation and impacts. Please maintain the core meaning but add depth and context.
             
             Research Idea: {query}
             
             User Guidance: {user_instruction_section}
             
-            Provide only the elaborated research idea (no explanation):
+            Please provide the elaborated research idea:
             """
         )
         

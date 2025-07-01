@@ -19,7 +19,7 @@ CITATION FORMAT INSTRUCTIONS:
 
 # 1.0. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_INITIAL = f"""
-Based ONLY on the provided academic context, elaborate the motivation of the research idea.
+Your goal is to write a concise literature synthesis that contextualizes and motivates the proposed research idea.
 
 Context:
 {{context}}
@@ -30,10 +30,10 @@ Research Idea:
 Web Results (Optional):
 {{web_results}}
 
-INSTRUCTIONS: 
-1. Critically analyze information from the provided academic context and synthesize relevant content to the research idea.
-2. Rationalize the research idea based on the gap identified from the literature.
-3. Describe how the proposed research idea helps to address these gaps.
+Instructions for using Literature References:
+1. Critically evaluate the provided academic context and synthesize key insights that are relevant to the research idea.
+2. Identify gaps or limitations in the existing literature that motivate the need for this research.
+3. Explain how the proposed research idea addresses these gaps and contributes to advancing the field.
 
 {CITATION_PROMPT}
 
@@ -84,7 +84,7 @@ Literature Synthesis:
 
 # 2.0. Research Goals & Problem Statements Prompt
 RESEARCH_GOALS_PROMPT_INITIAL = f"""
-Based ONLY on the provided academic context, generate the research goal and corresponding research questions based on the current research idea with a summary text. Do not use markdown formatting.
+Your goal is to generate the research goal and corresponding research questions based on the current research idea.
 
 Context:
 {{context}}
@@ -95,11 +95,11 @@ Research Idea:
 Literature:
 {{literature}}
 
-INSTRUCTIONS: 
-1. First, articulate the research goal of this study, such as this study aims to...
-2. Second, generate corresponding research questions based on the goals with a short descriptive summary.
+Instructions for writing research goals: 
+1. Articulate the research goal of this study, such as this study aims to...
+2. Generate corresponding research questions based on the goals with a short descriptive summary.
 3. Consider both theoretical contributions and practical applications.
-4. ONLY formulate 2-3 specific research questions that address gaps in the literature.
+4. ONLY formulate 2-3 specific research questions that address gaps in the literature and do not use markdown formatting.
 
 {CITATION_PROMPT}
 
@@ -150,7 +150,7 @@ Research Goals and Problem Statements:
 
 # 3.0. Study Plan Development Prompt
 STUDY_PLAN_PROMPT_INITIAL = f"""
-Based on the provided academic context AND the research questions, develop a comprehensive study plan to address these specific research goals. Do not use markdown formatting.
+You goal is to develop a comprehensive study plan to address research goals.
 
 Context:
 {{context}}
@@ -164,10 +164,10 @@ Literature:
 Research Questions:
 {{research_questions}}
 
-INSTRUCTIONS: 
-1. Selectively use information from the provided context to design an appropriate research plan.
-2. Clearly describe each step for the plan
-3. Don't repeat Literature and Research Questions.
+Instructions for writing study plan: 
+1. Critically use information from the provided context to design an appropriate research plan.
+2. Clearly describe each step for the plan.
+3. Don't repeat Literature and Research Questions and do not use markdown formatting.
 
 {CITATION_PROMPT}
 

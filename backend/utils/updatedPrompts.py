@@ -19,7 +19,7 @@ CITATION FORMAT INSTRUCTIONS:
 
 # 1.0. Literature Exploration & Synthesis Prompt
 LITERATURE_EXPLORATION_PROMPT_INITIAL = f"""
-Your goal is to write a concise literature synthesis that contextualizes and motivates the proposed research idea.
+Your goal is to expand the literature content of the proposed research idea with more academic context.
 
 Context:
 {{context}}

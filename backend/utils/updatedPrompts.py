@@ -66,17 +66,13 @@ Web Results (Optional):
 {{web_results}}
 
 REVISION GUIDELINES:
-1. PRIORITY ORDER - Address changes in this order:
-   a. First, address user instruction and suggested revisions (if provided) based on new academic context or web results
-   b. Second, incorporate your new content into the previous literature instead of rewriting from scratch
-   c. Third, try maintain previous content and citations.
-
-2. SELECTIVE APPROACH:
+1. SELECTIVE APPROACH:
    a. Analyze the previous version paragraph by paragraph
+   b. Try to synthesize information from the new academic context or web results that are useful to address user instruction and suggested revisions 
    b. KEEP sections that are already well-written and accurate
    c. MODIFY ONLY the sections that need improvement
 
-3. COHERENCE:
+2. COHERENCE:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
    c. Verify all citations in the previous literature version are maintained
@@ -136,20 +132,16 @@ Web Results (Optional):
 {{web_results}}
 
 REVISION GUIDELINES:
-1. PRIORITY ORDER - Address changes in this order:
-   a. First, address user instruction and suggested revisions (if provided) based on new academic context or web results
-   b. Second, incorporate your new solution into the previous research goal instead of rewriting from scratch
-   c. Third, try maintain previous citations and content.
-
-2. SELECTIVE APPROACH:
+1. SELECTIVE APPROACH:
    a. Analyze the previous version paragraph by paragraph
+   b. Try to synthesize information from the new academic context or web results that are useful to address user instruction and suggested revisions 
    b. KEEP sections that are already well-written and accurate
    c. MODIFY ONLY the sections that need improvement
 
-3. COHERENCE:
+2. COHERENCE:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
-   c. Verify all citations in the previous research goal version are maintained
+   c. Verify all citations in the previous literature version are maintained
 
 {CITATION_PROMPT}
 
@@ -208,20 +200,16 @@ Web Results (Optional):
 {{web_results}}
 
 REVISION GUIDELINES:
-1. PRIORITY ORDER - Address changes in this order:
-   a. First, address user instruction and suggested revisions (if provided) based on new academic context or web results
-   b. Second, incorporate your new solution into the previous study plan instead of rewriting from scratch
-   c. Third, try maintain previous citations and content.
-
-2. SELECTIVE APPROACH:
+1. SELECTIVE APPROACH:
    a. Analyze the previous version paragraph by paragraph
+   b. Try to synthesize information from the new academic context or web results that are useful to address user instruction and suggested revisions 
    b. KEEP sections that are already well-written and accurate
    c. MODIFY ONLY the sections that need improvement
 
-3. COHERENCE:
+2. COHERENCE:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
-   c. Verify all citations in the previous study plan version are maintained
+   c. Verify all citations in the previous literature version are maintained
 
 {CITATION_PROMPT}
 

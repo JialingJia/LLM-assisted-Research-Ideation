@@ -242,11 +242,11 @@ const LiteratureExploration = ({
   }, [synthesis, isProcessing, synthesizing]);
   
   // Update search query when selected research idea changes
-  useEffect(() => {
-    if (selectedResearchIdea) {
-      setSearchQuery(selectedResearchIdea);
-    }
-  }, [selectedResearchIdea]);
+  // useEffect(() => {
+  //   if (selectedResearchIdea) {
+  //     setSearchQuery(selectedResearchIdea);
+  //   }
+  // }, [selectedResearchIdea]);
 
   // Function to handle paper search
   const handleSearch = async (query) => {

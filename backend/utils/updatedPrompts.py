@@ -141,7 +141,7 @@ REVISION GUIDELINES:
 2. COHERENCE:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
-   c. Verify all citations in the previous literature version are maintained
+   c. Verify all citations in the previous research goal version are maintained
 
 {CITATION_PROMPT}
 
@@ -209,7 +209,7 @@ REVISION GUIDELINES:
 2. COHERENCE:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
-   c. Verify all citations in the previous literature version are maintained
+   c. Verify all citations in the previous study plan version are maintained
 
 {CITATION_PROMPT}
 

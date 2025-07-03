@@ -9,8 +9,16 @@ import time
 import re
 from utils.logging import log_rag_operation
 
-def extract_text_with_pypdf(pdf_path):
+def sanitize_text(text):
+    if not isinstance(text, str):
+        return text
+        
+    sanitized = text.encode('utf-8', errors='replace').decode('utf-8')
+    sanitized = re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '', sanitized)
+    
+    return sanitized
 
+def extract_text_with_pypdf(pdf_path):
     try:
         with open(pdf_path, 'rb') as file:
             reader = PyPDF2.PdfReader(file)
@@ -22,7 +30,8 @@ def extract_text_with_pypdf(pdf_path):
                     page = reader.pages[page_num]
                     page_text = page.extract_text() or ""
                     if page_text:
-                        text += f"[Page {page_num + 1}]\n{page_text}\n\n"
+                        sanitized_text = sanitize_text(page_text)
+                        text += f"[Page {page_num + 1}]\n{sanitized_text}\n\n"
                 except Exception as e:
                     print(f"⚠️ Error extracting text from page {page_num + 1}: {e}")
                     

@@ -98,6 +98,15 @@ def generate_citation_id(metadata: Dict) -> str:
     
     return normalized_id
 
+def sanitize_text(text):
+    if not isinstance(text, str):
+        return text
+        
+    sanitized = text.encode('utf-8', errors='replace').decode('utf-8')
+    sanitized = re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '', sanitized)
+    
+    return sanitized
+
 def create_vector_store(chunks, embedding_model="text-embedding-3-large", persist_directory=None):
     """Set up a vector store with document chunks and add citation IDs to metadata."""
     print(f"📊 Embedding {len(chunks)} chunks and adding citation IDs...")
@@ -431,20 +440,30 @@ def update_vector_store(vector_store, new_chunks_dir="../new_chunks", embedding_
             
             print(f"🔄 Processing batch {current_batch_num}/{total_batches} ({len(current_batch)} chunks)...")
             
-            try:
-                # Add current batch to vector store
-                vector_store.add_documents(current_batch)
-                print(f"✅ Successfully added batch {current_batch_num}")
-                
-                # Optional: Add a small delay between batches to prevent overwhelming the system
-                if i + batch_size < len(unique_chunks):  # Don't sleep after the last batch
-                    time.sleep(0.1)  # 100ms delay
+            # Process each document individually to avoid failing the entire batch
+            successful_docs = []
+            for doc in current_batch:
+                try:
+                    # Sanitize document content
+                    doc.page_content = sanitize_text(doc.page_content)
                     
-            except Exception as batch_error:
-                print(f"❌ Error adding batch {current_batch_num}: {batch_error}")
-                # You could choose to continue with other batches or raise the error
-                # For now, we'll continue processing other batches
-                continue
+                    # Sanitize metadata values
+                    for key, value in doc.metadata.items():
+                        if isinstance(value, str):
+                            doc.metadata[key] = sanitize_text(value)
+                            
+                    successful_docs.append(doc)
+                except Exception as doc_error:
+                    print(f"⚠️ Error processing document: {doc_error}")
+                    continue
+            
+            # Add successfully processed documents as a batch
+            if successful_docs:
+                try:
+                    vector_store.add_documents(successful_docs)
+                    print(f"✅ Successfully added {len(successful_docs)}/{len(current_batch)} documents in batch {current_batch_num}")
+                except Exception as batch_error:
+                    print(f"❌ Error adding batch {current_batch_num}: {batch_error}")
         
         # If the vector store was persisted, persist the updated version
         persist_directory = getattr(vector_store, "_persist_directory", None)

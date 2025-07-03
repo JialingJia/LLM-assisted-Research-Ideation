@@ -150,7 +150,7 @@ def build_vector_store(
     vector_store_dir: str = "../vector_store",
     embedding_model: str = "text-embedding-3-large",
     force_rebuild: bool = False,
-    batch_size: int = 100
+    batch_size: int = 50
 ) -> bool:
     
     if os.path.exists(vector_store_dir) and os.listdir(vector_store_dir) and not force_rebuild:
@@ -287,7 +287,7 @@ def add_citation_ids_to_existing_store(vector_store):
         print(f"🔄 Updating {len(updated_docs)} documents with citation IDs...")
         
         # Update documents in batches to avoid overwhelming the store
-        batch_size = 100
+        batch_size = 50
         for i in range(0, len(updated_docs), batch_size):
             batch = updated_docs[i:i+batch_size]
             
@@ -337,7 +337,7 @@ def retrieve_by_citation_id(vector_store, citation_id):
     print(f"✅ Retrieved {len(documents)} documents with citation ID: {citation_id}")
     return documents
 
-def update_vector_store(vector_store, new_chunks_dir="../new_chunks", embedding_model="text-embedding-3-large", batch_size=100):
+def update_vector_store(vector_store, new_chunks_dir="../new_chunks", embedding_model="text-embedding-3-large", batch_size=50):
     """
     Update an existing vector store with new document chunks, avoiding duplicates and filtering out reference sections.
     Uses batch operations for better performance and memory management.

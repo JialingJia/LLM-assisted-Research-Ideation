@@ -176,7 +176,7 @@ Study Plan:
 
 # 3.0. Study Plan Development Prompt
 STUDY_PLAN_PROMPT_REVISION = f"""
-You are revising an existing study plan. Please carefully revise the previous the study plan based on the suggested revisions or user instructions and do not use markdown formatting.
+You are revising an existing study plan. Please carefully revise the previous the study plan based on the suggested revisions or user instructions.
 
 literature Synthesis: 
 {{literature}}
@@ -210,6 +210,7 @@ REVISION GUIDELINES:
    a. Ensure smooth transitions between unchanged and revised sections
    b. Maintain logical flow throughout the document
    c. Verify all citations in the previous study plan version are maintained
+   d. Please do not include literature and research goals, only focus on study plan
 
 {CITATION_PROMPT}
 
@@ -399,10 +400,10 @@ def get_revision_study_plan_prompt() -> PromptTemplate:
         input_variables=[
             "context", 
             "question", 
+            "required_citations", 
             "literature",
             "research_questions",
             "study_plan",
-            "required_citations", 
             "evaluation_criteria",
             "user_instruction",
             "web_results"

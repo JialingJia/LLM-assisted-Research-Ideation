@@ -312,7 +312,7 @@ const SearchResultsDrawer = ({
             disabled={processing || synthesizing || selectedPapers.length === 0}
             startDecorator={(processing || synthesizing) ? <CircularProgress size="sm" /> : null}
           >
-            {processing || synthesizing ? 'Processing...' : 'Draft the full research'}
+            {processing || synthesizing ? 'Processing...' : 'Generate full proposal'}
           </Button>
         </Stack>
       </Box>

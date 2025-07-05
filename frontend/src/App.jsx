@@ -1393,7 +1393,7 @@ function App() {
               ResearchGuru
             </Typography>
             <Typography level="body-mx" sx={{ mb: 0, color: 'black'}}>
-              An AI-powered assistant to help craft research plans
+              An AI-powered research proposal writer
             </Typography>
           </Box>
           {/* Add Variant Selector at the right */}
@@ -1444,7 +1444,7 @@ function App() {
                 disabled={isLoading || isPipelineRunning || !featureFlags.allowGenerateIdeas}
                 startDecorator={isLoading ? <CircularProgress size="sm" /> : <IdeaIcon />}
               >
-                {isLoading ? 'Generating...' : 'Generate Seed Ideas'}
+                {isLoading ? 'Generating...' : 'Generate seed ideas'}
               </Button>
               <Button 
                 size="sm" 
@@ -1453,7 +1453,7 @@ function App() {
                 disabled={isPipelineRunning || isLoading}
                 startDecorator={isPipelineRunning ? <CircularProgress size="sm" /> : null}
               >
-                {isPipelineRunning ? 'Processing...' : 'Draft the Full Research'}
+                {isPipelineRunning ? 'Processing...' : 'Generate full proposal'}
               </Button>
             </Stack>
           </Box>

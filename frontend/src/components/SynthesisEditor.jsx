@@ -320,6 +320,9 @@ const SynthesisEditor = ({
       <Box sx={styles.actionBar}>
         {/* Left Side - Instruction Popup */}
         <Box sx={{ display: 'flex', width:"100%", justifyContent:"space-between", alignItems: 'center' }}>
+          <Box>
+            {compareButton}
+          </Box>
           {(allowContentEditing || allowLLMInstructions) && (
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <InstructionPopup
@@ -342,9 +345,6 @@ const SynthesisEditor = ({
             </Button>
           </Box>
           )}
-          <Box>
-            {compareButton}
-          </Box>
         </Box>
       </Box>
     </Box>

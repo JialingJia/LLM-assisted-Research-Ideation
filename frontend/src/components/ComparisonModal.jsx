@@ -237,7 +237,9 @@ const ComparisonModal = ({
               <Checkbox
                 checked={selectedSections.includes(section.id)}
                 onChange={() => handleSectionToggle(section.id)}
-                size="sm"
+                color="primary"
+                size="lg"
+                variant="solid"
               />
             )}
             <Typography level="title-sm" fontWeight="bold">

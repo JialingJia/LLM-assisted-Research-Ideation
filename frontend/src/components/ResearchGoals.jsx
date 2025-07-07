@@ -266,7 +266,7 @@ const ResearchGoals = ({
         mb: 2 
       }}>
         <Typography level="title-md">
-          2. Research goals
+          2. Research Goals
         </Typography>
         {/* <CompareButton
           visible={showCompareButton}

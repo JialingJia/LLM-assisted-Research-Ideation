@@ -281,7 +281,7 @@ const StudyPlan = ({
         mb: 2 
       }}>
         <Typography level="title-md">
-          3. Study plan
+          3. Study Plan
         </Typography>
         {/* <CompareButton
           visible={showCompareButton}

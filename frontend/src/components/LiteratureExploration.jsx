@@ -446,7 +446,7 @@ const LiteratureExploration = ({
         mb: 2 
       }}>
         <Typography level="title-md">
-          1. Literature exploration and synthesis
+          1. Literature Synthesis
         </Typography>
         {/* <CompareButton
           visible={showCompareButton}

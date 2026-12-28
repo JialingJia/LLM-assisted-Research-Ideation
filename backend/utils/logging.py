@@ -6,7 +6,7 @@ rag_logs = deque(maxlen=100)
 
 def log_rag_operation(message, level="INFO"):
     """Record a RAG operation for the frontend and print it (level: INFO, WARNING, ERROR)."""
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
     rag_logs.append({"timestamp": timestamp, "level": str(level), "message": str(message)})
     print(f"[{timestamp}] [{level}] {message}")
 

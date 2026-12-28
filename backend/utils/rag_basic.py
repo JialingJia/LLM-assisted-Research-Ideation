@@ -2,6 +2,7 @@ import os
 import re
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Tuple, Optional
 from langchain_core.documents import Document
 from .keyword_store import KeywordStore
@@ -26,26 +27,18 @@ def load_processed_chunks(processed_dir="../processed_chunks"):
     
     print(f"🔍 Loading chunks from {len(json_files)} files...")
     
-    for json_file in json_files:
-        file_path = os.path.join(processed_dir, json_file)
-        
+    def load(json_file):
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                chunk_dicts = json.load(f)
-                
-            # Convert dictionaries back to Document objects
-            documents = [
-                Document(
-                    page_content=chunk["page_content"],
-                    metadata=chunk["metadata"]
-                )
-                for chunk in chunk_dicts
-            ]
-            
-            all_documents.extend(documents)
-            
+            with open(os.path.join(processed_dir, json_file), 'r', encoding='utf-8') as f:
+                return [Document(page_content=chunk["page_content"], metadata=chunk["metadata"]) for chunk in json.load(f)]
         except Exception as e:
             print(f"❌ Error loading chunks from {json_file}: {e}")
+            return []
+    
+    # Several at once, as each file is a separate request when the library is in a storage bucket
+    with ThreadPoolExecutor(16) as pool:
+        for documents in pool.map(load, json_files):
+            all_documents.extend(documents)
     
     print(f"📚 Total chunks loaded: {len(all_documents)}")
     return all_documents
@@ -114,7 +107,8 @@ def load_vector_store(vector_store_dir):
         store = KeywordStore(os.path.join(vector_store_dir, "keyword_index.sqlite3"))
         with build_lock:
             if not store.count():
-                chunks_dir = os.path.join(os.path.dirname(os.path.abspath(vector_store_dir)), "new_chunks")
+                data_dir = os.environ.get("DATA_DIR") or os.path.dirname(os.path.abspath(vector_store_dir))
+                chunks_dir = os.path.join(data_dir, "new_chunks")
                 update_vector_store(store, load_processed_chunks(chunks_dir))
         return store
     except Exception as e:

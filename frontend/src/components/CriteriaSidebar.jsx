@@ -18,10 +18,8 @@ import ImprovementsModal from './ImprovementsModal';
 import { trackResearchRegeneration } from './analytics';
 
 import { trackCustomImprovement } from './analytics';
+import { API_URL } from '../api';
 
-// API URL
-// const API_URL = 'http://localhost:5000';
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const DEFAULT_CRITERIA = [
   { 

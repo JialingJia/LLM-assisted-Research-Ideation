@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { IconButton, Tooltip } from '@mui/joy';
 import { useColorScheme } from '@mui/joy/styles';
 import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
@@ -9,6 +9,23 @@ const ColorModeToggle = () => {
   const isDark = mode === 'dark';
   const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
 
+  // Keeps an open page in step with the time of day (see index.html)
+  useEffect(() => {
+    const sync = () => setMode(window.themeByTime.current());
+    const timer = setInterval(sync, 60 * 1000);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [setMode]);
+
+  const toggle = () => {
+    const next = isDark ? 'light' : 'dark';
+    window.themeByTime.choose(next);
+    setMode(next);
+  };
+
   return (
     <Tooltip title={label} size="sm">
       <IconButton
@@ -16,7 +33,7 @@ const ColorModeToggle = () => {
         variant="outlined"
         color="neutral"
         aria-label={label}
-        onClick={() => setMode(isDark ? 'light' : 'dark')}
+        onClick={toggle}
       >
         {isDark ? <LightModeIcon /> : <DarkModeIcon />}
       </IconButton>

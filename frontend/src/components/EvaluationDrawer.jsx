@@ -32,10 +32,8 @@ import AddIcon from '@mui/icons-material/Add';
 
 import { trackEvaluationFeedback } from './analytics';
 import { trackGenerateMoreReflections } from './analytics';
+import { API_URL } from '../api';
 
-// API URL
-// const API_URL = 'http://localhost:5000';
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const ExpandableMessage = ({ message, type = "reflection", index, criteriaId, onFeedback, feedbackState }) => {
   const [expanded, setExpanded] = useState(false);

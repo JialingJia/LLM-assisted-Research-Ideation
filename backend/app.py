@@ -1,3 +1,4 @@
+import hmac
 import os
 import re
 import threading
@@ -5,7 +6,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
@@ -22,16 +23,6 @@ from utils.rag_basic import load_processed_chunks, load_vector_store, update_vec
 from utils.logging import log_rag_operation, get_logs, clear_logs
 from rag_research_with_ids import ImprovedResearchRAGSystem, SimpleResearchRAG
 
-def get_base_path():
-    if 'RAILWAY_VOLUME_MOUNT_PATH' in os.environ:
-        base_path = os.environ.get('RAILWAY_VOLUME_MOUNT_PATH')
-        print(f"Using Railway volume path: {base_path}")
-    else:
-        # Local development
-        base_path = os.getcwd()
-        print(f"Using local development path: {base_path}")
-    return base_path
-
 # Load environment variables from .env file
 load_dotenv()
 
@@ -39,10 +30,12 @@ load_dotenv()
 REACT_BUILD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend', 'dist'))
 app = Flask(__name__, static_folder=REACT_BUILD_DIR)
 
-base_path = get_base_path()
-VECTOR_STORE_DIR = os.path.join(base_path, 'vector_store')
-PAPERS_DIR = os.path.join(base_path, 'new_papers')
-CHUNKS_DIR = os.path.join(base_path, 'new_chunks')
+# DATA_DIR holds the paper library's files. The index is built from them, so it can sit on
+# temporary storage (INDEX_DIR); SQLite doesn't work reliably on a mounted storage bucket.
+DATA_DIR = os.environ.get('DATA_DIR') or os.getcwd()
+VECTOR_STORE_DIR = os.environ.get('INDEX_DIR') or os.path.join(DATA_DIR, 'vector_store')
+PAPERS_DIR = os.path.join(DATA_DIR, 'new_papers')
+CHUNKS_DIR = os.path.join(DATA_DIR, 'new_chunks')
 for directory in (VECTOR_STORE_DIR, PAPERS_DIR, CHUNKS_DIR):
     os.makedirs(directory, exist_ok=True)
 
@@ -59,8 +52,17 @@ def serve_react(path):
 # Configure CORS properly
 CORS(app, origins=["http://localhost:5173", "http://localhost:3000", 
                     "http://127.0.0.1:5173", "http://127.0.0.1:5000"])
-# CORS(app, origins=["https://llm-assisted-ri.up.railway.app"])
 
+@app.before_request
+def require_password():
+    """When APP_PASSWORD is set, ask for it (any user name), as each draft costs money."""
+    password = os.environ.get('APP_PASSWORD')
+    if not password or request.path == '/api/health' or request.method == 'OPTIONS':
+        return None
+    given = request.authorization.password if request.authorization else None
+    if given and hmac.compare_digest(given.encode(), password.encode()):
+        return None
+    return Response('Password required', 401, {'WWW-Authenticate': 'Basic realm="ScholarQA"'})
 
 # HELPER FUNCTIONS
 def fail(message, code=400):
@@ -122,6 +124,10 @@ def open_library():
     if vector_store is None:
         raise ValueError(f"Could not load vector store from {VECTOR_STORE_DIR}")
     return vector_store
+
+if os.environ.get('INDEX_DIR'):
+    # Build the index while the first visitor is still typing
+    threading.Thread(target=open_library, daemon=True).start()
 
 # Downloading and splitting share record files, so only one request does it at a time
 library_files_lock = threading.Lock()

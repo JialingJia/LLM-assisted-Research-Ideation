@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
+import { API_URL } from '../../api';
+
 
 /**
  * Call the API to revise text based on user instruction

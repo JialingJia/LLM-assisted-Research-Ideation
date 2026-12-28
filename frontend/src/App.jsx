@@ -27,11 +27,9 @@ import LogDisplay from './components/LogDisplay';
 import ColorModeToggle from './components/ColorModeToggle';
 import theme, { embeddedSurface } from './theme';
 import Logo from '../public/icon.svg'
+import { API_URL } from './api';
 
 // Set backend API
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
-console.log('Using API URL:', API_URL)
-// console.log('Using API URL-develop:', import.meta.env.VITE_API_URL)
 
 function App() {
   const [researchScope, setResearchScope] = useState('');

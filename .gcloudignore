@@ -1,0 +1,8 @@
+# What stays behind when the code is uploaded to be built
+.gcloudignore
+.git
+.claude
+.vscode
+frontend/dist
+*.ipynb
+#!include:.gitignore

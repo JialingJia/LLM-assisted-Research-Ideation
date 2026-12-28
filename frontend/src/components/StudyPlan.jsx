@@ -7,9 +7,8 @@ import {
 } from '@mui/joy';
 import SynthesisEditor from './SynthesisEditor';
 import CompareButton from './CompareButton';
+import { API_URL } from '../api';
 
-// const API_URL = 'http://localhost:5000';
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 
 const StudyPlan = ({ 
   onUpdateUrlMapping = null,

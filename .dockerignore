@@ -1,0 +1,14 @@
+# Only the code goes into the image; the paper library lives in the storage bucket
+*
+!Dockerfile
+!backend/*.py
+!backend/requirements.txt
+!backend/utils/*.py
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.js
+!frontend/src
+!frontend/public
+**/.DS_Store
+**/.env*

@@ -11,9 +11,8 @@ import {
 } from '@mui/joy';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import { API_URL } from '../api';
 
-// API URL
-const API_URL = import.meta.env.VITE_API_URL || 'https://llm-assisted-ri-backend.up.railway.app';
 const SESSION_ID = Date.now().toString() + Math.random().toString(36).substring(2, 15);
 
 const LogDisplay = () => {
@@ -48,6 +47,9 @@ const LogDisplay = () => {
   
   // Function to fetch logs
   const fetchLogs = async () => {
+    // A forgotten tab would otherwise keep the server running, and costing money
+    if (document.hidden) return;
+    
     try {
       setLoading(true);
       setError(null);
@@ -295,7 +297,7 @@ const LogDisplay = () => {
                       </Chip>
                       <Box>
                         <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
-                          {log.timestamp}
+                          {new Date(log.timestamp).toLocaleTimeString()}
                         </Typography>
                         <Typography level="body-sm">
                           {log.message}

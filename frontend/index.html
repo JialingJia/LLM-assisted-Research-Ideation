@@ -5,9 +5,40 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      if (localStorage.getItem('joy-mode') === 'dark') {
-        document.documentElement.setAttribute('data-joy-color-scheme', 'dark');
-      }
+      // Light during the day, dark at night, by the visitor's clock. It runs here,
+      // before the app loads, so the page never flashes the wrong theme.
+      window.themeByTime = (() => {
+        const DAY_STARTS = 7;
+        const NIGHT_STARTS = 19;
+        const KEY = 'theme-choice';
+
+        const byClock = () => {
+          const hour = new Date().getHours();
+          return hour >= DAY_STARTS && hour < NIGHT_STARTS ? 'light' : 'dark';
+        };
+        const nextSwitch = () => {
+          const now = new Date();
+          const next = new Date(now);
+          next.setHours(byClock() === 'light' ? NIGHT_STARTS : DAY_STARTS, 0, 0, 0);
+          if (next <= now) next.setDate(next.getDate() + 1);
+          return next.getTime();
+        };
+
+        return {
+          // A theme picked by hand wins until the next switch
+          current() {
+            const [mode, until] = (localStorage.getItem(KEY) ?? '').split('|');
+            return Date.now() < Number(until) ? mode : byClock();
+          },
+          choose(mode) {
+            localStorage.setItem(KEY, `${mode}|${nextSwitch()}`);
+          },
+        };
+      })();
+
+      const mode = window.themeByTime.current();
+      localStorage.setItem('joy-mode', mode); // where Joy UI reads its starting mode
+      document.documentElement.setAttribute('data-joy-color-scheme', mode);
     </script>
     <title>ResearchGuru</title>
   </head>

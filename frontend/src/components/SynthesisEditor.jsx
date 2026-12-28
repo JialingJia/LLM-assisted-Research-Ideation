@@ -12,6 +12,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import LexicalEditorComponent from './LexicalEditor/LexicalEditorComponent';
 import InstructionPopup from './InstructionPopup';
 import { trackEditorSave } from './analytics';
+import { embeddedSurface } from '../theme';
 
 // Styles defined as objects to improve readability and reusability
 const styles = {
@@ -20,11 +21,10 @@ const styles = {
     flexDirection: 'column',
     width: '100%',
     height: 'auto',
-    minHeight: '300px',
-    // border: '1px solid var(--joy-palette-divider)',
-    borderRadius: 'var(--joy-radius-sm)',
+    boxSizing: 'border-box',
+    // One soft surface around the toolbar, text and actions
+    ...embeddedSurface,
     overflow: 'hidden', // Hide overflow at container level
-    // marginBottom: '16px',
   },
   loadingContainer: {
     display: 'flex', 
@@ -37,9 +37,7 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    // padding: '8px',
-    // paddingRight: 0,
-    paddingTop: '8px',
+    p: 1,
   }
 };
 
@@ -309,6 +307,7 @@ const SynthesisEditor = ({
             isLoading={processing || synthesizing} // Pass loading state
             isApiUpdate={internalIsApiUpdate} // Pass the API update flag
             readOnly={!allowContentEditing}
+            placeholder={allowContentEditing ? 'Start writing, or generate a draft…' : ''}
             sectionType={sectionType}
             researchIdea={researchIdea}
             allowTextRevise={allowTextRevise} 
@@ -335,11 +334,11 @@ const SynthesisEditor = ({
             {/* Save Button */}
             <Button
               size="sm"
-              variant={isEdited ? "outlined" : "outlined"}
+              variant={isEdited ? "solid" : "plain"}
               color="primary"
               onClick={handleSave}
               disabled={!isEdited || processing || synthesizing || !allowContentEditing}
-              sx={{ ml: 2 }}
+              sx={{ ml: 1 }}
             >
               Save
             </Button>

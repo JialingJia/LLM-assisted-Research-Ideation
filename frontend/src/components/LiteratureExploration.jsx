@@ -10,6 +10,7 @@ import SearchResultsDrawer from './SearchResultsDrawer';
 import SynthesisEditor from './SynthesisEditor';
 import { trackProcessSynthesis } from './analytics';
 import CompareButton from './CompareButton';
+import { embeddedSurface } from '../theme';
 
 // API URL
 // const API_URL = 'http://localhost:5000';
@@ -263,7 +264,7 @@ const LiteratureExploration = ({
         },
         body: JSON.stringify({
           query: query,
-          source: 'both', // search both Semantic Scholar and arXiv
+          source: 'both', // search both OpenAlex and arXiv
           limit: 50 // limit to 20 results
         }),
       });
@@ -460,12 +461,12 @@ const LiteratureExploration = ({
       {allowLiteratureSearch && (
       <Box sx={{ display: 'flex', mb: 2 }}>
         <Button
-          variant="outlined"
-          color="primary"
+          variant="plain"
+          color="neutral"
           startDecorator={<SearchIcon />}
           onClick={() => setDrawerOpen(true)}
           disabled={isProcessing}
-          sx={{ width: '100%', justifyContent: 'flex-start', py: 1.5 }}
+          sx={{ ...embeddedSurface, width: '100%', justifyContent: 'flex-start', px: 2, py: 1.25, fontWeight: 'md' }}
         >
           {selectedPapers.length > 0 
             ? `${selectedPapers.length} papers selected - Click to edit selection` 

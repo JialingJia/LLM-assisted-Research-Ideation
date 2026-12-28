@@ -11,10 +11,10 @@ CITATION FORMAT INSTRUCTIONS:
    Incorrect: [CITATION: Smith2020TheoryArti; CITATION: Jones2021Analysis]
 3. DO NOT use numeric citations like [1], [2], etc.
 4. DO NOT use author-date style citations (e.g., "Smith et al. (2020)").
-5. DO NOT use citations from the retrieval context that are not in the missing citations.
+5. The context was found by automatic search, so some sources may be unrelated to the research idea. Do not mention or cite an unrelated source, and do not invent a connection to it.
 6. CRITICAL: Only use citation IDs that appear in the context. DO NOT invent citations.
 7. You may incorporate information from web results if provided, but DO NOT cite web sources.
-8. You MUST include information from ALL the following sources: {required_citations}
+8. You MUST include information from each of these required sources (if "none", there are no required sources): {required_citations}
 """
 
 # 1.0. Literature Exploration & Synthesis Prompt
@@ -238,8 +238,7 @@ INSTRUCTIONS:
 3. Ground your ideas in the academic literature and criteria.
 4. Each idea should be a single sentence without any punctuation, starting with a capital letter.
 5. Do not include citations in your ideas.
-
-{format_instructions}
+6. Write one idea per line, with no numbering, bullets, blank lines or other text.
 """
 
 # 5. RAG-enhanced Research Evaluation Prompt
@@ -337,114 +336,21 @@ Only return valid JSON. Do not include any other text in your response.
 """
 
 # Create PromptTemplates for initial research generation
-def get_initial_literature_exploration_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for literature exploration and synthesis."""
-    return PromptTemplate(
-        template=LITERATURE_EXPLORATION_PROMPT_INITIAL,
-        input_variables=["context", "question", "required_citations", "web_results"]
-    )
-
-def get_initial_research_goals_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for research goals and problem statements."""
-    return PromptTemplate(
-        template=RESEARCH_GOALS_PROMPT_INITIAL,
-        input_variables=["context", "question", "literature", "required_citations"]
-    )
-
-def get_initial_study_plan_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for study plan development."""
-    return PromptTemplate(
-        template=STUDY_PLAN_PROMPT_INITIAL,
-        input_variables=["context", "question", "literature", "research_questions", "required_citations"]
-    )
-
-# Create PromptTemplates for revised research generation
-def get_revision_literature_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for revising literature synthesis."""
-    return PromptTemplate(
-        template=LITERATURE_EXPLORATION_PROMPT_REVISION,
-        input_variables=[
-            "context", 
-            "question", 
-            "required_citations", 
-            "literature",
-            "research_questions",
-            "study_plan",
-            "evaluation_criteria",
-            "user_instruction",
-            "web_results"
-        ]
-    )
-    
-def get_revision_research_goals_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for revising research goals."""
-    return PromptTemplate(
-        template=RESEARCH_GOALS_PROMPT_REVISION,
-        input_variables=[
-            "context", 
-            "question", 
-            "required_citations", 
-            "literature",
-            "research_questions",
-            "study_plan",
-            "evaluation_criteria",
-            "user_instruction",
-            "web_results"
-        ]
-    )
-    
-def get_revision_study_plan_prompt() -> PromptTemplate:
-    """Returns a PromptTemplate for revising research goals."""
-    return PromptTemplate(
-        template=STUDY_PLAN_PROMPT_REVISION,
-        input_variables=[
-            "context", 
-            "question", 
-            "required_citations", 
-            "literature",
-            "research_questions",
-            "study_plan",
-            "evaluation_criteria",
-            "user_instruction",
-            "web_results"
-        ]
-    )
-
-# Dictionary mapping prompt types to their respective PromptTemplate functions
-RESEARCH_PROMPTS: Dict[str, callable] = {
-    "literature_exploration_initial": get_initial_literature_exploration_prompt,
-    "literature_exploration_revision": get_revision_literature_prompt,
-    "research_goals_initial": get_initial_research_goals_prompt,
-    "research_goals_revision": get_revision_research_goals_prompt,
-    "study_plan_initial": get_initial_study_plan_prompt,
-    "study_plan_revision": get_revision_study_plan_prompt
+# Section prompts, by section name and whether a previous version is being revised
+RESEARCH_PROMPTS: Dict[str, str] = {
+    "literature_exploration_initial": LITERATURE_EXPLORATION_PROMPT_INITIAL,
+    "literature_exploration_revision": LITERATURE_EXPLORATION_PROMPT_REVISION,
+    "research_goals_initial": RESEARCH_GOALS_PROMPT_INITIAL,
+    "research_goals_revision": RESEARCH_GOALS_PROMPT_REVISION,
+    "study_plan_initial": STUDY_PLAN_PROMPT_INITIAL,
+    "study_plan_revision": STUDY_PLAN_PROMPT_REVISION
 }
-
-# Function to get a specific research prompt by type
-def get_research_prompt(prompt_type: str) -> PromptTemplate:
-    """
-    Get a specific research prompt by type.
-    
-    Args:
-        prompt_type: One of 'literature_exploration', 'research_goals', or 'study_plan'
-        
-    Returns:
-        PromptTemplate: The requested prompt template
-        
-    Raises:
-        ValueError: If an invalid prompt type is provided
-    """
-    if prompt_type not in RESEARCH_PROMPTS:
-        valid_types = list(RESEARCH_PROMPTS.keys())
-        raise ValueError(f"Invalid prompt type '{prompt_type}'. Must be one of: {valid_types}")
-    
-    return RESEARCH_PROMPTS[prompt_type]()
 
 def get_rag_research_ideas_prompt() -> PromptTemplate:
     """Returns a PromptTemplate for RAG-enhanced research idea generation."""
     return PromptTemplate(
         template=RAG_RESEARCH_IDEAS_PROMPT,
-        input_variables=["topic", "num_ideas", "context", "web_results","format_instructions"]
+        input_variables=["topic", "num_ideas", "context", "web_results"]
     )
 
 def get_rag_research_evaluation_prompt() -> str:

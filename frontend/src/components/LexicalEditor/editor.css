@@ -1,6 +1,4 @@
 .editor-container {
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -28,11 +26,16 @@
 
 .toolbar {
   display: flex;
-  margin-bottom: 1px;
-  background: #f9fafb;
-  padding: 4px;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 6px 10px 2px;
   flex-wrap: wrap;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+/* Stays quiet until the editor is in use */
+.editor-container:hover .toolbar,
+.editor-container:focus-within .toolbar {
+  opacity: 1;
 }
 
 .toolbar-item {
@@ -48,11 +51,11 @@
 }
 
 .toolbar-item:hover:not([disabled]) {
-  background-color: #e5e7eb;
+  background-color: var(--joy-palette-background-level2);
 }
 
 .toolbar-item.active {
-  background-color: #e5e7eb;
+  background-color: var(--joy-palette-background-level2);
 }
 
 .toolbar-item.spaced {
@@ -67,6 +70,11 @@
   vertical-align: -0.25em;
   display: flex;
   opacity: 0.6;
+}
+
+/* The icons are black images, so flip them on dark backgrounds */
+[data-joy-color-scheme='dark'] .toolbar-item i.format {
+  filter: invert(1);
 }
 
 .toolbar-item:disabled i.format {
@@ -129,4 +137,9 @@
 
 .highlight-added {
   animation: highlightFade 1.5s ease forwards;
+}
+
+/* No toolbar above the text in read-only mode, so give it room at the top */
+.editor-readonly [data-lexical-editor] {
+  padding-top: 14px !important;
 }

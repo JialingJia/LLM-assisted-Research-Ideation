@@ -1,24 +1,8 @@
-<svg width="92" height="73" viewBox="0 0 92 73" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M81 2V71.5" stroke="black" stroke-width="5"/>
-<path d="M91.5 3L70 3" stroke="black" stroke-width="5"/>
-<path d="M91.5 70L70 70" stroke="black" stroke-width="5"/>
-<rect x="36" y="13" width="15" height="5" fill="#D9D9D9"/>
-<rect x="36" y="27" width="15" height="5" fill="#D9D9D9"/>
-<rect x="36" y="41" width="15" height="5" fill="#D9D9D9"/>
-<rect x="36" y="55" width="15" height="5" fill="#D9D9D9"/>
-<rect x="36" y="20" width="24" height="5" fill="#D9D9D9"/>
-<rect x="36" y="34" width="24" height="5" fill="#D9D9D9"/>
-<rect x="36" y="48" width="24" height="5" fill="#D9D9D9"/>
-<rect x="56" y="13" width="15" height="5" fill="#D9D9D9"/>
-<rect x="62" y="20" width="29" height="5" fill="#D9D9D9"/>
-<rect x="76" y="13" width="15" height="5" fill="#D9D9D9"/>
-<rect x="56" y="27" width="15" height="5" fill="#D9D9D9"/>
-<rect x="62" y="34" width="29" height="5" fill="#D9D9D9"/>
-<rect x="76" y="27" width="15" height="5" fill="#D9D9D9"/>
-<rect x="56" y="41" width="15" height="5" fill="#D9D9D9"/>
-<rect x="76" y="41" width="15" height="5" fill="#D9D9D9"/>
-<rect x="62" y="48" width="29" height="5" fill="#D9D9D9"/>
-<rect x="56" y="55" width="15" height="5" fill="#D9D9D9"/>
-<rect x="76" y="55" width="15" height="5" fill="#D9D9D9"/>
-<path d="M35.5 8L0 27.3333L12.9091 34.3578V53.6911L35.5 66L58.0909 53.6911V34.3578L64.5455 30.8456V53.1111H71V27.3333L35.5 8ZM57.51 27.3333L35.5 39.32L13.49 27.3333L35.5 15.3467L57.51 27.3333ZM51.6364 49.8567L35.5 58.6533L19.3636 49.8567V37.87L35.5 46.6667L51.6364 37.87V49.8567Z" fill="#1F1F1F"/>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="15" fill="#0B6BCB"/>
+  <!-- Graduation cap -->
+  <path d="M29 14L53 25.5L29 37L5 25.5L29 14Z" fill="white" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M15 34.5L29 41.2L43 34.5V43C43 46.5 36.7 50 29 50C21.3 50 15 46.5 15 43V34.5Z" fill="white"/>
+  <!-- Text cursor in place of the tassel -->
+  <path d="M52 32V50M48 32H56M48 50H56" stroke="#FFC24B" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

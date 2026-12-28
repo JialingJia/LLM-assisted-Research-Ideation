@@ -4,7 +4,6 @@ import {
   Box, 
   Button, 
   Stack, 
-  Divider, 
   IconButton, 
   Input,
   Card, 
@@ -810,7 +809,7 @@ const CriteriaSidebar = ({
             variant="plain" 
             color="primary"
             onClick={handleEditMode}
-            sx={{ color: 'primary.500' }}
+            sx={{ color: 'primary.plainColor' }}
           >
             Edit
           </Button>
@@ -843,8 +842,8 @@ const CriteriaSidebar = ({
         <Box sx={{ 
           mb: 2, 
           p: 1, 
-          bgcolor: 'danger.50', 
-          color: 'danger.600',
+          bgcolor: 'danger.softBg', 
+          color: 'danger.softColor',
           borderRadius: 'sm',
           fontSize: 'sm' 
         }}>
@@ -860,7 +859,7 @@ const CriteriaSidebar = ({
             variant="outlined"
             sx={{ 
               p: 2, 
-              backgroundColor: 'rgba(233, 245, 250, 0.5)',
+              bgcolor: 'background.level1',
               border: 'none'
             }}
           >
@@ -900,7 +899,7 @@ const CriteriaSidebar = ({
               </Box>
             ) : (
               <Box>
-                <Typography level="body-sm" fontWeight="bold">
+                <Typography level="title-sm">
                   {item.name}
                 </Typography>
                 <Typography 
@@ -910,7 +909,6 @@ const CriteriaSidebar = ({
                     overflowWrap: 'break-word', 
                     wordWrap: 'break-word',
                     wordBreak: 'break-word',
-                    hyphens: 'auto',
                     whiteSpace: 'normal'
                   }}
                 >
@@ -922,10 +920,8 @@ const CriteriaSidebar = ({
         ))}
       </Stack>
       
-      <Divider sx={{ my: 2 }} />
-      
       {/* Evaluate/Revise Button */}
-      <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>
+      <Box sx={{ mt: 2.5, display: 'flex', justifyContent: 'center' }}>
         <Button
           variant="solid"
           color="primary"

@@ -24,6 +24,8 @@ import { trackPapersSelected, trackTotalPapersSelected, trackSeedIdeas, trackPip
 import IdeaIcon from '@mui/icons-material/TipsAndUpdates';
 import ComparisonModal from './components/ComparisonModal';
 import LogDisplay from './components/LogDisplay';
+import ColorModeToggle from './components/ColorModeToggle';
+import theme, { embeddedSurface } from './theme';
 import Logo from '../public/icon.svg'
 
 // Set backend API
@@ -1379,48 +1381,60 @@ function App() {
   };
 
   return (
-    <CssVarsProvider>
+    <CssVarsProvider theme={theme} defaultMode="light">
         <Stack direction="row" spacing = {4} sx={{ 
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: 'center',
-            mb: 0,
-            paddingTop:2,
+            flexWrap: 'wrap',
+            rowGap: 1,
+            maxWidth: '1200px',
+            mx: 'auto',
+            boxSizing: 'border-box',
+            px: 2,
+            pt: 2,
           }}>
           <Box>
             <Typography level="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <img src={Logo} alt="GrantSmith Logo" style={{ width: 40, height: 40 }} />
+              <img src={Logo} alt="" style={{ width: 40, height: 40 }} />
               ResearchGuru
             </Typography>
-            <Typography level="body-mx" sx={{ mb: 0, color: 'black'}}>
+            <Typography level="body-md" sx={{ mb: 0, color: 'text.secondary' }}>
               An AI-powered research proposal writer
             </Typography>
           </Box>
           {/* Add Variant Selector at the right */}
-          <VariantSelector 
-            currentVariant={currentVariant}
-            onChange={handleVariantChange}
-          />
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <VariantSelector 
+              currentVariant={currentVariant}
+              onChange={handleVariantChange}
+            />
+            <ColorModeToggle />
+          </Stack>
         </Stack>
       <Box sx={{ 
         display: 'flex', 
+        flexDirection: { xs: 'column', md: 'row' },
+        alignItems: { xs: 'stretch', md: 'flex-start' },
+        columnGap: 3,
         maxWidth: '1200px',
         minHeight: '100vh',
         width: '100%',
-        bgcolor: '#f5f5f5',
+        boxSizing: 'border-box',
+        px: 2,
+        pb: 8, // keep the floating log panel clear of the content
         mx: 'auto',
       }}>
         {/* Main Content */}
         <Sheet 
           sx={{ 
-            width: '700px',
+            flex: { md: '1 1 0' },
+            minWidth: 0,
             p: 3,
             my: 2,
-            mr: 2,
-            bgcolor: 'white',
-            borderRadius: 'sm',
-            boxShadow: 'sm',
-            flexShrink: 0,
+            bgcolor: 'background.surface',
+            borderRadius: 'md',
+            boxShadow: 'xs',
             overflowY: 'auto',
           }}>
           {/* Research Scope Section */}
@@ -1430,7 +1444,7 @@ function App() {
               minRows={2}
               value={researchScope}
               onChange={(e) => setResearchScope(e.target.value)}
-              sx={{ mb: 2, width: '100%' }}
+              sx={{ ...embeddedSurface, '--Textarea-focusedThickness': '1px', mb: 2, width: '100%', px: 2, py: 1.25 }}
             />
             <Stack direction="row" spacing={2} sx={{
               justifyContent: 'flex-start',
@@ -1463,8 +1477,8 @@ function App() {
             <Box sx={{ 
               mb: 2, 
               p: 1, 
-              bgcolor: 'danger.50', 
-              color: 'danger.600',
+              bgcolor: 'danger.softBg', 
+              color: 'danger.softColor',
               borderRadius: 'sm',
               fontSize: 'sm' 
             }}>
@@ -1487,7 +1501,7 @@ function App() {
             />
           )}
 
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ my: 3, opacity: 0.6 }} />
 
           {/* Step 1: Literature Exploration */}
           <LiteratureExploration 
@@ -1512,7 +1526,7 @@ function App() {
             onUpdateFullResearch={handleUpdateFullResearch}
           />
 
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ my: 3, opacity: 0.6 }} />
 
           {/* Step 2: Research Goals */}
           <ResearchGoals 
@@ -1543,7 +1557,7 @@ function App() {
             onCreateSnapshot={() => handleCreateSnapshotForSection('goals')}
           />
 
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ my: 3, opacity: 0.6 }} />
 
           {/* Step 3: Study Plan */}
           <StudyPlan 
@@ -1576,7 +1590,8 @@ function App() {
 
         {/* Right Sidebar with stacked components */}
         <Box sx={{ 
-                width: '400px',
+                width: { xs: '100%', md: '340px', lg: '380px' },
+                flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 3,
@@ -1586,9 +1601,9 @@ function App() {
                 <Sheet 
                   sx={{ 
                     p: 3,
-                    borderRadius: 'sm',
-                    boxShadow: 'sm',
-                    bgcolor: 'white',
+                    borderRadius: 'md',
+                    boxShadow: 'xs',
+                    bgcolor: 'background.surface',
                   }}>
                   <CriteriaSidebar 
                     onEvaluationChange={handleEvaluationCriteriaChange}
@@ -1605,9 +1620,9 @@ function App() {
                 <Sheet 
                   sx={{ 
                     p: 3,
-                    borderRadius: 'sm',
-                    boxShadow: 'sm',
-                    bgcolor: 'white',
+                    borderRadius: 'md',
+                    boxShadow: 'xs',
+                    bgcolor: 'background.surface',
                     height: 'fit-content',
                   }}>
                   <SelectionSidebar 

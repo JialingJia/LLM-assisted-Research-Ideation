@@ -1,8 +1,11 @@
+import re
 import requests
 import xml.etree.ElementTree as ET
 import time
 from typing import List, Dict, Any, Optional
 from datetime import datetime
+
+MAX_ATTEMPTS = 3
 
 class ArXivSearch:
     """
@@ -60,27 +63,24 @@ class ArXivSearch:
             "sortOrder": "descending"
         }
         
-        try:
-            response = requests.get(self.base_url, params=params)
-            response.raise_for_status()
-            
-            # Parse XML response
-            root = ET.fromstring(response.content)
-            
-            # Extract paper data
-            papers = []
-            for entry in root.findall('.//atom:entry', self.ns):
-                paper_data = self._parse_entry(entry)
-                papers.append(paper_data)
+        # arXiv asks for a pause between requests; try again a few times if it is busy
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                response = requests.get(self.base_url, params=params, timeout=20)
+                if response.status_code == 429 and attempt < MAX_ATTEMPTS - 1:
+                    print("Rate limit exceeded, retrying after 3 seconds...")
+                    time.sleep(3)
+                    continue
+                response.raise_for_status()
                 
-            return papers
-        except requests.exceptions.RequestException as e:
-            print(f"Error during API request: {e}")
-            if hasattr(e.response, 'status_code') and e.response.status_code == 429:
-                print("Rate limit exceeded, retrying after 3 seconds...")
-                time.sleep(3)
-                return self.search_papers(query, limit, sort_by, year, category)
-            return []
+                # Parse XML response
+                root = ET.fromstring(response.content)
+                
+                # Extract paper data
+                return [self._parse_entry(entry) for entry in root.findall('.//atom:entry', self.ns)]
+            except requests.exceptions.RequestException as e:
+                print(f"Error during API request: {e}")
+                return []
     
     def _parse_entry(self, entry) -> Dict[str, Any]:
         """
@@ -119,6 +119,11 @@ class ArXivSearch:
                 pdf_url = link.get('href')
                 break
         
+        # Authors usually say here when it is a thesis, and how many pages it has
+        comment = entry.findtext('./arxiv:comment', '', self.ns)
+        pages = re.search(r'(\d+)\s*(?:pages|pp)\b', comment, re.IGNORECASE)
+        is_thesis = bool(re.search(r'\b(thesis|dissertation)\b', f"{title} {comment}", re.IGNORECASE))
+        
         # Construct the paper dictionary
         paper = {
             "paperId": paper_id,
@@ -130,90 +135,11 @@ class ArXivSearch:
             "url": entry.find('./atom:id', self.ns).text,
             "citationCount": 0,  # arXiv API doesn't provide citation data
             "openAccessPdf": {"url": pdf_url} if pdf_url else None,
-            "categories": categories
+            "categories": categories,
+            "isThesis": is_thesis or bool(pages and int(pages.group(1)) > 100)
         }
         
         return paper
-    
-    def search_with_seed_papers(self, query: Optional[str] = None, 
-                              seed_paper_ids: Optional[List[str]] = None, 
-                              limit: int = 10, year: Optional[int] = None,
-                              category: Optional[str] = None) -> List[Dict[str, Any]]:
-        """
-        Search for papers based on a query or similar to seed papers.
-        
-        Note: arXiv doesn't have a direct "similar papers" API like Semantic Scholar,
-        so we use alternative approaches for seed papers.
-        """
-        if not query and not seed_paper_ids:
-            print("Provide either a query or seed paper IDs for search.")
-            return []
-        
-        all_papers = []
-        if query:
-            all_papers.extend(self.search_papers(query, limit=limit, year=year, category=category))
-        
-        if seed_paper_ids:
-            for paper_id in seed_paper_ids:
-                # For each seed paper, we'll get the paper details and use its title/category 
-                # to find related papers
-                paper_details = self.get_paper_by_id(paper_id)
-                if paper_details:
-                    # Extract primary category of the seed paper
-                    if paper_details.get("categories"):
-                        seed_category = paper_details["categories"][0]
-                        # Search for papers in the same category
-                        related_papers = self.search_papers(
-                            f'"{paper_details["title"]}"', 
-                            limit=max(5, limit//len(seed_paper_ids)),
-                            category=seed_category
-                        )
-                        all_papers.extend(related_papers)
-        
-        # Remove duplicates based on paper ID
-        unique_papers = {paper.get('paperId', f'no_id_{i}'): paper 
-                       for i, paper in enumerate(all_papers)}.values()
-        
-        # Sort by date (since arXiv doesn't provide citation counts)
-        sorted_papers = sorted(unique_papers, 
-                             key=lambda paper: paper.get('year', 0), 
-                             reverse=True)
-        
-        # Return the top 'limit' papers
-        return list(sorted_papers)[:limit]
-    
-    def get_paper_by_id(self, paper_id: str) -> Optional[Dict[str, Any]]:
-        """
-        Retrieve a paper by its arXiv ID.
-        """
-        # Format the ID properly if it contains version info
-        if 'v' in paper_id:
-            query_id = paper_id  # Already has version
-        else:
-            query_id = paper_id  # No version specified
-        
-        params = {
-            "id_list": query_id,
-            "max_results": 1
-        }
-        
-        try:
-            response = requests.get(self.base_url, params=params)
-            response.raise_for_status()
-            
-            # Parse XML response
-            root = ET.fromstring(response.content)
-            
-            # Extract paper data
-            entries = root.findall('.//atom:entry', self.ns)
-            if entries:
-                return self._parse_entry(entries[0])
-            else:
-                print(f"No paper found with ID: {paper_id}")
-                return None
-        except requests.exceptions.RequestException as e:
-            print(f"Error retrieving paper {paper_id}: {e}")
-            return None
     
     def format_results(self, papers: List[Dict[str, Any]], 
                        detailed: bool = False) -> List[Dict[str, Any]]:
@@ -240,42 +166,9 @@ class ArXivSearch:
                 "Venue": paper.get("venue", "Unknown venue"),
                 "URL": pdf_link if pdf_link else paper.get("url", ""),
                 "Categories": ", ".join(paper.get("categories", [])),
-                "Abstract": paper.get("abstract", "Abstract not available")
+                "Abstract": paper.get("abstract", "Abstract not available"),
+                "IsThesis": paper.get("isThesis", False)
             }
             formatted_papers.append(formatted_paper)
             
         return formatted_papers
-    
-    def print_results(self, formatted_papers: List[Dict[str, Any]]):
-        """
-        Print the formatted results in a readable way.
-        """
-        if not formatted_papers:
-            print("No papers found.")
-            return
-        
-        for i, paper in enumerate(formatted_papers, 1):
-            print(f"\n===== Paper {i} =====")
-            print(f"Title: {paper['Title']}")
-            print(f"Authors: {paper['Authors']}")
-            print(f"Year: {paper['Year']}")
-            if paper.get("Citations", 0) > 0:
-                print(f"Citations: {paper['Citations']}")
-            print(f"Venue: {paper['Venue']}")
-            if "Categories" in paper:
-                print(f"Categories: {paper['Categories']}")
-            if "Abstract" in paper:
-                print(f"\nAbstract: {paper['Abstract']}")
-            if paper["URL"]:
-                print(f"\nURL: {paper['URL']}")
-            print("=" * 20)
-            
-
-
-# Example usage if script is run directly
-if __name__ == "__main__":
-    search = ArXivSearch()
-    query = "quantum machine learning"
-    papers = search.search_papers(query, limit=5)
-    formatted_papers = search.format_results(papers, detailed=True)
-    search.print_results(formatted_papers)

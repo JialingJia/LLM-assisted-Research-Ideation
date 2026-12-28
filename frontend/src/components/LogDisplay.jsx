@@ -161,7 +161,7 @@ const LogDisplay = () => {
     <Box
       sx={{
         position: 'fixed',
-        bottom: '0px',
+        bottom: '12px',
         right: '20px',
         zIndex: 1000,
         width: expanded ? '400px' : 'auto',
@@ -174,10 +174,11 @@ const LogDisplay = () => {
         <Sheet
           variant="outlined"
           sx={{
-            p: 1,
-            pr: 2,
-            borderRadius: 'md',
-            boxShadow: 'sm',
+            py: 0.5,
+            pl: 1,
+            pr: 0.5,
+            borderRadius: 'xl',
+            boxShadow: 'xs',
             display: 'flex',
             alignItems: 'center',
             maxWidth: '300px',
@@ -190,7 +191,7 @@ const LogDisplay = () => {
         >
           <Chip
             size="sm"
-            color="primary"
+            color="neutral"
             variant="soft"
             sx={{ mr: 1 }}
           >

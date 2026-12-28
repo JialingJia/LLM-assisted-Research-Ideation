@@ -42,10 +42,10 @@ const SelectedPapersList = ({
       <Box 
         sx={{ 
           border: '1px solid', 
-          borderColor: 'primary.200', 
+          borderColor: 'primary.outlinedBorder', 
           borderRadius: 'sm', 
           p: 1,
-          bgcolor: 'primary.50'
+          bgcolor: 'primary.softBg'
         }}
       >
         {selectedPapers.length > 0 ? (
@@ -58,7 +58,7 @@ const SelectedPapersList = ({
                 mb: index < selectedPapers.length - 1 ? 1 : 0,
                 pb: index < selectedPapers.length - 1 ? 1 : 0,
                 borderBottom: index < selectedPapers.length - 1 ? '1px solid' : 'none',
-                borderColor: 'primary.200'
+                borderColor: 'primary.outlinedBorder'
               }}
             >
               <Typography level="body-sm" sx={{ flex: 1 }}>

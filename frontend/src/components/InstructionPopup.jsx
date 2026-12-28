@@ -49,7 +49,7 @@ const InstructionPopup = ({
       {/* Button to open the modal */}
       <Button
         size="sm"
-        variant="outlined"
+        variant="plain"
         color="warning"
         startDecorator={<EditNoteIcon />}
         onClick={handleOpen}

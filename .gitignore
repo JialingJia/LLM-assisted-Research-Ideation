@@ -47,6 +47,8 @@ reference_extractor.py
 **/vector_store/
 
 **/new_chunks
+**/new_chunks_old
+**/removed_papers
 **/new_papers
 **/prompts_backup.py
 **/vector_store_cleanup.py

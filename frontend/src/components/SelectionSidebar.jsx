@@ -56,14 +56,17 @@ const SelectionSidebar = ({
       if (indexMatch) {
         // If the line already has a numerical index, preserve it
         const index = indexMatch[1];
-        const content = indexMatch[2];
+        // The backend ends references to published papers with their DOI
+        const doiMatch = indexMatch[2].match(/^(.*?)\.? (https:\/\/doi\.org\/\S+)$/);
+        const content = doiMatch ? doiMatch[1] : indexMatch[2];
         const citationId = numberToCitationMap[index];
         const url = citationId && citationUrlMap[citationId] ? citationUrlMap[citationId] : '';
         processedRefs.push({
           index: parseInt(index, 10),
           content: content.trim(),
           full: line,
-          url
+          url,
+          doiUrl: doiMatch ? doiMatch[2] : ''
         });
       } else {
         // If no numerical index found, log a warning
@@ -73,7 +76,7 @@ const SelectionSidebar = ({
           index: 999, // Placeholder
           content: line.trim(),
           full: line,
-          url
+          url: ''
         });
       }
     }
@@ -165,14 +168,14 @@ const SelectionSidebar = ({
           {/* References Section */}
           {formattedReferencesList.length > 0 && (
             <Box sx={{ mb: 2 }}>
-              <Typography level="body-sm" fontWeight="bold">
+              <Typography level="title-sm">
                 References
               </Typography>
               <Box 
                 sx={{ 
                   mt: 1,
                   p: 1, 
-                  bgcolor: 'neutral.50', 
+                  bgcolor: 'background.level1', 
                   borderRadius: 'sm',
                   maxHeight: '350px',
                   overflow: 'auto'
@@ -191,22 +194,23 @@ const SelectionSidebar = ({
                     }}
                   >
                     [{ref.index}] {ref.content}
-                    {ref.url && (
+                    {[['DOI', ref.doiUrl], ['PDF', ref.url]].map(([label, href]) => href && (
                       <Link
-                        href={ref.url}
+                        key={label}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
                         sx={{ 
                           ml: 1,
                           fontSize: '0.75rem',
                           fontWeight: 'medium',
-                          color: 'primary.600',
+                          color: 'primary.plainColor',
                           display: 'inline-block'
                         }}
                       >
-                      [PDF]
+                        [{label}]
                       </Link>
-                    )}
+                    ))}
                   </Typography>
                 ))}
               </Box>
@@ -214,7 +218,7 @@ const SelectionSidebar = ({
           )}
           {/* Research Idea */}
           <Box sx={{ mb: 2 }}>
-            <Typography level="body-sm" fontWeight="bold">
+            <Typography level="title-sm">
               Research Idea
             </Typography>
             <Typography 
@@ -235,7 +239,7 @@ const SelectionSidebar = ({
           
           {/* Literature Synthesis */}
           <Box sx={{ mb: 2 }}>
-            <Typography level="body-sm" fontWeight="bold">
+            <Typography level="title-sm">
               Literature Synthesis
             </Typography>
             {literatureSynthesis ? (
@@ -254,7 +258,7 @@ const SelectionSidebar = ({
                 {literatureSynthesis}
               </Typography>
             ) : (
-              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+              <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
                 No synthesis generated yet
               </Typography>
             )}
@@ -262,7 +266,7 @@ const SelectionSidebar = ({
           
           {/* Research Goals */}
           <Box sx={{ mb: 2 }}>
-            <Typography level="body-sm" fontWeight="bold">
+            <Typography level="title-sm">
               Research Goals
             </Typography>
             {researchGoals ? (
@@ -281,7 +285,7 @@ const SelectionSidebar = ({
                 {researchGoals}
               </Typography>
             ) : (
-              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+              <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
                 No research goals generated yet
               </Typography>
             )}
@@ -289,7 +293,7 @@ const SelectionSidebar = ({
           
           {/* Study Plan */}
           <Box sx={{ mb: 2 }}>
-            <Typography level="body-sm" fontWeight="bold">
+            <Typography level="title-sm">
               Study Plan
             </Typography>
             {studyPlan ? (
@@ -308,7 +312,7 @@ const SelectionSidebar = ({
                 {studyPlan}
               </Typography>
             ) : (
-              <Typography level="body-xs" sx={{ mt: 1, color: 'text.tertiary', fontStyle: 'italic' }}>
+              <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
                 No study plan generated yet
               </Typography>
             )}

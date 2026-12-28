@@ -154,8 +154,8 @@ const ImprovementsModal = ({
           <Box sx={{ 
             mb: 2, 
             p: 1, 
-            bgcolor: 'danger.50', 
-            color: 'danger.600',
+            bgcolor: 'danger.softBg', 
+            color: 'danger.softColor',
             borderRadius: 'sm',
             fontSize: 'sm' 
           }}>

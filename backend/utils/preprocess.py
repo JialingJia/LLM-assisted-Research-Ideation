@@ -1,13 +1,12 @@
 import os
+from functools import lru_cache
 import json
-import PyPDF2
+import pypdfium2 as pdfium
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 import tiktoken
-from tqdm import tqdm
 import time
 import re
-from utils.logging import log_rag_operation
 
 def sanitize_text(text):
     if not isinstance(text, str):
@@ -18,27 +17,32 @@ def sanitize_text(text):
     
     return sanitized
 
-def extract_text_with_pypdf(pdf_path):
+# Theses and reports: read this many pages, which covers the abstract, introduction and
+# main argument, instead of filling the library with hundreds of chunks from one document
+MAX_PAGES = 40
+
+def extract_text_from_pdf(pdf_path):
     try:
-        with open(pdf_path, 'rb') as file:
-            reader = PyPDF2.PdfReader(file)
-            text = ""
-            
-            # Extract text from each page with page numbers
-            for page_num in tqdm(range(len(reader.pages)), desc=f"Reading {os.path.basename(pdf_path)}"):
-                try:
-                    page = reader.pages[page_num]
-                    page_text = page.extract_text() or ""
-                    if page_text:
-                        sanitized_text = sanitize_text(page_text)
-                        text += f"[Page {page_num + 1}]\n{sanitized_text}\n\n"
-                except Exception as e:
-                    print(f"⚠️ Error extracting text from page {page_num + 1}: {e}")
-                    
-            return text
+        pdf = pdfium.PdfDocument(pdf_path)
     except Exception as e:
         print(f"❌ Error reading PDF {pdf_path}: {e}")
         return ""
+    
+    if len(pdf) > MAX_PAGES:
+        print(f"✂️ Reading the first {MAX_PAGES} of {len(pdf)} pages of {os.path.basename(pdf_path)}")
+    text = ""
+    for page_num in range(min(len(pdf), MAX_PAGES)):
+        try:
+            page_text = pdf[page_num].get_textpage().get_text_range()
+        except Exception as e:
+            print(f"⚠️ Error extracting text from page {page_num + 1}: {e}")
+            continue
+        # PDFium marks a word hyphenated across lines with one of these characters
+        page_text = re.sub('[\ufffe\x02](\r?\n)?', '-\n', page_text).replace('\r\n', '\n').replace('\r', '\n')
+        if page_text.strip():
+            text += f"[Page {page_num + 1}]\n{sanitize_text(page_text)}\n\n"
+    pdf.close()
+    return text
 
 def get_pdf_files_from_directory(directory_path):
 
@@ -84,50 +88,60 @@ def load_metadata_for_pdf(pdf_path):
     print(f"⚠️ No metadata found for {os.path.basename(pdf_path)}")
     return {}
 
-def num_tokens(text):
+@lru_cache(maxsize=1)
+def token_encoding():
+    return tiktoken.encoding_for_model("gpt-3.5-turbo")
 
+def num_tokens(text):
     try:
-        encoding = tiktoken.encoding_for_model("gpt-3.5-turbo")
-        tokens = encoding.encode(text)
-        return len(tokens)
+        return len(token_encoding().encode(text))
     except Exception:
         # Fallback to approximate token count
         return len(text.split()) * 1.3
 
-def extract_texts_from_pdfs(pdf_dir):
+# A line that is only a heading: "References", "7. REFERENCES", "R EFERENCES", "References and Notes"
+REFERENCE_HEADING = re.compile(
+    r'^[ \t]*(?:(?:\d+|[IVX]+|[A-Z])\.?[ \t]+)?'
+    r'(?:R[ \t]?E[ \t]?F[ \t]?E[ \t]?R[ \t]?E[ \t]?N[ \t]?C[ \t]?E[ \t]?S|Bibliography|Works Cited|Literature Cited|Reference List)'
+    r'(?:[ \t]+(?:and[ \t]+notes|cited))?[ \t]*:?[ \t]*$',
+    re.IGNORECASE | re.MULTILINE
+)
+# A heading the PDF text ran together with its neighbours: "...feedback.References" or "References [1] A. Smith"
+RUN_ON_REFERENCE_HEADING = re.compile(
+    r'(?<=[.\])])[ \t]*(?:References|REFERENCES)[ \t]*$|^[ \t]*(?:References|REFERENCES)[ \t]*(?=\[1\]|1\.[ \t])',
+    re.MULTILINE
+)
 
-    pdf_files = get_pdf_files_from_directory(pdf_dir)
-    texts = []
-    
-    print(f"📚 Processing {len(pdf_files)} PDF files...")
-    
-    for pdf_path in pdf_files:
-        text = extract_text_with_pypdf(pdf_path)
-        texts.append(text)
-        
-    return texts, pdf_files
+def find_numbered_references(text):
+    """Return where a list numbered 1, 2, 3... starts in the later part of the text, or -1."""
+    for style in (r'\[{}\]', r'\({}\)', r'{}\.'):
+        markers = [re.compile(r'^[ \t]*' + style.format(n) + r'[ \t]*(?=[A-Z])', re.MULTILINE) for n in range(1, 11)]
+        # The last list wins, as references come after any numbered list in the body
+        for start in reversed([m.start() for m in markers[0].finditer(text, int(len(text) * 0.3))]):
+            pos = start
+            for marker in markers[1:]:
+                # Entries are short, so the next number must follow soon
+                match = marker.search(text, pos + 1, pos + 800)
+                if not match:
+                    break
+                pos = match.start()
+            else:
+                return start
+    return -1
 
 def detect_reference_section(text):
-    
-    reference_headers = [
-        r'\n[^\n]*References[^\n]*\n',
-        r'\n[^\n]*Bibliography[^\n]*\n',
-        r'\n[^\n]*Works Cited[^\n]*\n',
-        r'\n[^\n]*Literature Cited[^\n]*\n',
-        r'\n[^\n]*Reference List[^\n]*\n',
-        r'\n[^\n]*Citations[^\n]*\n',
-    ]
-    
-    # Find the earliest occurrence of any reference header pattern
+    """Return where the reference list starts, or -1 if there isn't one."""
     earliest_pos = -1
+    for heading in (REFERENCE_HEADING, RUN_ON_REFERENCE_HEADING):
+        positions = [m.start() for m in heading.finditer(text)]
+        if positions:
+            # Skip a table of contents entry near the start when there is a later heading
+            later = [pos for pos in positions if pos > len(text) * 0.2]
+            earliest_pos = (later or positions)[0]
+            break
     
-    for pattern in reference_headers:
-        matches = list(re.finditer(pattern, text, re.IGNORECASE))
-        if matches:
-            # Get the position of the first match
-            pos = matches[0].start()
-            if earliest_pos == -1 or pos < earliest_pos:
-                earliest_pos = pos
+    if earliest_pos == -1:
+        earliest_pos = find_numbered_references(text)
     
     # If no explicit header is found, try to detect reference patterns
     if earliest_pos == -1:
@@ -312,6 +326,10 @@ def split_text_with_structure_awareness(text, metadata=None, chunk_size=1000, ch
         separators=["\n\n", "\n", ". ", " ", ""]
     )
     
+    # Keep what comes before the first heading: title, authors and often the abstract
+    if main_text[:sections[0][1]].strip():
+        sections.insert(0, ("Opening", 0, sections[0][1]))
+    
     all_chunks = []
     
     # Process each section
@@ -356,7 +374,29 @@ def split_text_with_structure_awareness(text, metadata=None, chunk_size=1000, ch
     
     return all_chunks
 
+def make_abstract_chunk(source, metadata):
+    """Build the single chunk used for a paper whose full text isn't available."""
+    title = metadata.get('title') or os.path.basename(source)
+    text = f"TITLE: {title}\n\n"
+    for field in ('authors', 'year', 'venue'):
+        if metadata.get(field):
+            text += f"{field.upper()}: {metadata[field]}\n\n"
+    text += f"ABSTRACT:\n{metadata['abstract']}\n\n[FULL TEXT NOT AVAILABLE]"
+    
+    return Document(page_content=text, metadata={
+        "source": source,
+        "title": title,
+        "url": metadata.get('url', ''),
+        "authors": metadata.get('authors', ''),
+        "year": metadata.get('year', ''),
+        "citations": metadata.get('citations', ''),
+        "venue": metadata.get('venue', ''),
+        "is_abstract_only": True,
+        "is_full_text": False
+    })
+
 def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_size=1000, chunk_overlap=200, structure_aware=True):
+    """Split new papers into chunks, save the chunks in output_dir and delete the papers' PDFs."""
 
     # Create output directory if it doesn't exist
     os.makedirs(output_dir, exist_ok=True)
@@ -396,7 +436,6 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         # Check if file exists in log with same size and modification time
         if (pdf_basename in processed_pdfs and 
             processed_pdfs[pdf_basename].get('size') == file_size):
-            print(f"⏩ Skipping already processed PDF: {pdf_basename}")
             continue
         
         new_or_modified_pdfs.append(pdf_path)
@@ -412,7 +451,6 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         # Check if file exists in log with same size
         if (abstract_basename in processed_pdfs and 
             processed_pdfs[abstract_basename].get('size') == file_size):
-            print(f"⏩ Skipping already processed abstract: {abstract_basename}")
             continue
         
         new_abstract_files.append(abstract_path)
@@ -427,19 +465,19 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
     # Extract text only from new or modified PDFs
     texts = []
     for pdf_path in new_or_modified_pdfs:
-        text = extract_text_with_pypdf(pdf_path)
+        text = extract_text_from_pdf(pdf_path)
         texts.append(text)
     
     all_documents = []
     
     # Process each PDF and its corresponding text
     for text, pdf_path in zip(texts, new_or_modified_pdfs):
-        if not text:
-            print(f"⚠️ Skipping {os.path.basename(pdf_path)} - no text extracted")
-            continue
-            
         # Load metadata for the PDF
         metadata = load_metadata_for_pdf(pdf_path)
+        
+        if not text and not metadata.get('abstract'):
+            print(f"⚠️ Skipping {os.path.basename(pdf_path)} - no text or abstract")
+            continue
         
         # Create document metadata
         doc_metadata = {
@@ -455,9 +493,11 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         
         # Split text into chunks
         print(f"🔍 Splitting {os.path.basename(pdf_path)} into chunks...")
-        # log_rag_operation(f"🔍 Splitting {os.path.basename(pdf_path)} into chunks...")
         
-        if structure_aware:
+        if not text:
+            print(f"ℹ️ No text in {os.path.basename(pdf_path)}, using its abstract")
+            chunks = [make_abstract_chunk(pdf_path, metadata)]
+        elif structure_aware:
             chunks = split_text_with_structure_awareness(
                 text, 
                 metadata=doc_metadata,
@@ -516,42 +556,13 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
             if not metadata.get('is_abstract_only', False):
                 continue
                 
-            title = metadata.get('title', os.path.basename(abstract_path))
             abstract = metadata.get('abstract', '')
             
             if not abstract:
                 print(f"⚠️ Skipping {os.path.basename(abstract_path)} - no abstract available")
                 continue
                 
-            # Create formatted abstract text
-            abstract_text = f"TITLE: {title}\n\n"
-            if metadata.get('authors'):
-                abstract_text += f"AUTHORS: {metadata.get('authors')}\n\n"
-            if metadata.get('year'):
-                abstract_text += f"YEAR: {metadata.get('year')}\n\n"
-            if metadata.get('venue'):
-                abstract_text += f"VENUE: {metadata.get('venue')}\n\n"
-            abstract_text += f"ABSTRACT:\n{abstract}\n\n"
-            abstract_text += "[FULL TEXT NOT AVAILABLE]"
-            
-            # Create document metadata
-            doc_metadata = {
-                "source": abstract_path,
-                "title": title,
-                "url": metadata.get('url', ''),
-                "authors": metadata.get('authors', ''),
-                "year": metadata.get('year', ''),
-                "citations": metadata.get('citations', ''),
-                "venue": metadata.get('venue', ''),
-                "is_abstract_only": True,
-                "is_full_text": False
-            }
-            
-            # Create a single chunk for the abstract
-            chunk = Document(
-                page_content=abstract_text,
-                metadata=doc_metadata
-            )
+            chunk = make_abstract_chunk(abstract_path, metadata)
             
             # Save the abstract chunk
             abstract_basename = os.path.splitext(os.path.basename(abstract_path))[0]
@@ -590,6 +601,9 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         with open(processed_log_path, 'w', encoding='utf-8') as f:
             json.dump(processed_pdfs, f, indent=2)
         print(f"✅ Updated processed PDFs log at {processed_log_path}")
+        # The chunks are saved, so the PDFs are no longer needed
+        for pdf_path in new_or_modified_pdfs:
+            os.remove(pdf_path)
     except Exception as e:
         print(f"⚠️ Error saving processed PDFs log: {e}")
     
@@ -630,7 +644,7 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         with open(summary_path, 'w', encoding='utf-8') as f:
             json.dump(summary, f, indent=2)
             
-        print(f"\n📊 Processing summary:")
+        print("\n📊 Processing summary:")
         print(f"• New papers processed: {len(new_or_modified_pdfs)}")
         print(f"• New abstract-only files processed: {len(new_abstract_files)}")
         print(f"• New chunks created: {len(all_documents)}")
@@ -640,90 +654,3 @@ def process_papers_with_metadata(pdf_dir, output_dir="processed_chunks", chunk_s
         print(f"• Summary saved to: {summary_path}")
     
     return all_documents
-
-def load_processed_chunks(processed_dir="processed_chunks"):
-    """
-    Load all processed chunks from the processed directory.
-    
-    Args:
-        processed_dir (str): Directory containing processed chunks
-        
-    Returns:
-        list: List of Document objects
-    """
-    all_documents = []
-    
-    if not os.path.exists(processed_dir):
-        print(f"❌ Processed directory not found: {processed_dir}")
-        return all_documents
-        
-    # Find all JSON files in the directory
-    json_files = [f for f in os.listdir(processed_dir) if f.endswith("_chunks.json")]
-    
-    print(f"🔍 Loading chunks from {len(json_files)} files...")
-    
-    for json_file in json_files:
-        file_path = os.path.join(processed_dir, json_file)
-        
-        try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                chunk_dicts = json.load(f)
-                
-            # Convert dictionaries back to Document objects
-            documents = [
-                Document(
-                    page_content=chunk["page_content"],
-                    metadata=chunk["metadata"]
-                )
-                for chunk in chunk_dicts
-            ]
-            
-            all_documents.extend(documents)
-            print(f"✅ Loaded {len(documents)} chunks from {json_file}")
-            
-        except Exception as e:
-            print(f"❌ Error loading chunks from {json_file}: {e}")
-    
-    print(f"📚 Total chunks loaded: {len(all_documents)}")
-    return all_documents
-
-if __name__ == "__main__":
-    # Process papers
-    pdf_dir = "downloaded_papers"
-    output_dir = "processed_chunks"
-    
-    # Adjust chunk size and overlap as needed
-    chunk_size = 1000  # Approximately 1000 tokens per chunk
-    chunk_overlap = 200  # 200 tokens overlap between chunks
-    
-    # Check if summary file exists and print its contents
-    summary_path = os.path.join(pdf_dir, "download_summary.json")
-    if os.path.exists(summary_path):
-        print(f"✅ Found download summary at: {summary_path}")
-        try:
-            with open(summary_path, 'r', encoding='utf-8') as f:
-                summary = json.load(f)
-                print(f"Summary contains info for {len(summary)} papers")
-        except Exception as e:
-            print(f"❌ Error reading summary file: {e}")
-    else:
-        print(f"❌ Warning: download_summary.json not found in {pdf_dir}")
-        print(f"   Make sure to run download_papers.py first!")
-    
-    # List all JSON files in the directory (these should be metadata files)
-    json_files = [f for f in os.listdir(pdf_dir) if f.endswith(".json") and f != "download_summary.json"]
-    if json_files:
-        print(f"✅ Found {len(json_files)} metadata JSON files in {pdf_dir}")
-    else:
-        print(f"❌ Warning: No metadata JSON files found in {pdf_dir}")
-    
-    # Process papers
-    documents = process_papers_with_metadata(
-        pdf_dir=pdf_dir,
-        output_dir=output_dir,
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap
-    )
-    
-    # Example of loading the processed chunks
-    # loaded_documents = load_processed_chunks(output_dir)

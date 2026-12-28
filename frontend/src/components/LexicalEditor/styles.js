@@ -7,16 +7,16 @@ const THEME = {
   colors: {
     // Core colors
     primary: '#3b82f6',
-    border: '#e5e7eb',
+    border: 'var(--joy-palette-divider)',
     text: {
-      primary: '#111827',
-      secondary: '#6b7280',
-      placeholder: '#9ca3af',
+      primary: 'var(--joy-palette-text-primary)',
+      secondary: 'var(--joy-palette-text-secondary)',
+      placeholder: 'var(--joy-palette-text-tertiary)',
     },
     background: {
-      paper: '#ffffff',
-      popup: 'rgba(255, 255, 255, 0.98)',
-      toolbar: '#f9fafb',
+      paper: 'var(--joy-palette-background-surface)',
+      popup: 'var(--joy-palette-background-popup)',
+      toolbar: 'var(--joy-palette-background-level1)',
     },
     
     focus: {
@@ -25,14 +25,14 @@ const THEME = {
     },
     hover: {
       primary: '#2563eb',
-      toolbar: '#e5e7eb',
+      toolbar: 'var(--joy-palette-background-level2)',
     },
     
     // New toolbar-specific colors
     toolbar: {
-      icon: 'rgba(17, 24, 39, 0.6)', // Slightly translucent for inactive
-      iconActive: '#111827',         // Solid for active
-      iconDisabled: 'rgba(17, 24, 39, 0.2)', // More translucent for disabled
+      icon: 'var(--joy-palette-text-secondary)', // Slightly translucent for inactive
+      iconActive: 'var(--joy-palette-text-primary)',         // Solid for active
+      iconDisabled: 'var(--joy-palette-neutral-plainDisabledColor)', // More translucent for disabled
       // divider: '#e5e7eb',
     }
   },
@@ -54,7 +54,7 @@ const THEME = {
     size: {
       xs: '12px',
       sm: '13px',
-      md: '15px',
+      md: '16px',
     },
     weight: {
       normal: 400,
@@ -123,11 +123,9 @@ const editorStyles = {
 
   editor: {
     position: 'relative',
-    width: '99.5%',
+    width: '100%',
     height: '100%',
-    minHeight: '300px',
-    border: `1px solid ${THEME.colors.border}`,
-    borderRadius: THEME.borderRadius.sm,
+    minHeight: '220px',
     display: 'flex',
     flexDirection: 'column',
     transition: THEME.transition,
@@ -145,15 +143,16 @@ const editorStyles = {
   
   contentEditable: {
     flex: 1,
-    padding: THEME.spacing.md,
+    padding: `${THEME.spacing.xs} ${THEME.spacing.lg} ${THEME.spacing.md}`,
     outline: 'none',
     fontSize: THEME.fonts.size.md,
-    lineHeight: 1.5,
+    lineHeight: 1.65,
     fontFamily: 'inherit',
     overflow: 'auto',
     textAlign: 'left',
     alignSelf: 'stretch',
-    width: '97%',
+    boxSizing: 'border-box',
+    width: '100%',
     height: '100%',
     
     [MEDIA_QUERIES.mobile]: {
@@ -182,7 +181,7 @@ export const getPlaceholderStyle = (readOnly = false) => {
     return {
       ...baseStyles,
       top: THEME.spacing.md,
-      left: THEME.spacing.md,
+      left: THEME.spacing.lg,
       
       [MEDIA_QUERIES.mobile]: {
         top: THEME.spacing.sm,
@@ -194,8 +193,8 @@ export const getPlaceholderStyle = (readOnly = false) => {
     // With toolbar, position below it
     return {
       ...baseStyles,
-      top: 'calc(46px + 20px)', // Toolbar height + padding
-      left: THEME.spacing.md,
+      top: '38px', // Toolbar height + padding
+      left: THEME.spacing.lg,
       
       [MEDIA_QUERIES.mobile]: {
         top: 'calc(42px + 8px)', // Smaller toolbar on mobile
@@ -259,11 +258,11 @@ const popupStyles = {
     flex: 1,
     padding: '6px 10px',
     borderRadius: THEME.borderRadius.md,
-    border: `1px solid rgba(229, 231, 235, 0.8)`,
+    border: `1px solid ${THEME.colors.border}`,
     fontSize: THEME.fonts.size.sm,
     lineHeight: 1.4,
     transition: THEME.transition,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    backgroundColor: THEME.colors.background.paper,
     outline: 'none',
     minWidth: '200px',
     color: THEME.colors.text.primary,

@@ -415,11 +415,11 @@ const ComparisonModal = ({
           }}>
             <Box sx={{ 
               p: 1, 
-              bgcolor: 'neutral.100',
+              bgcolor: 'neutral.softBg',
               borderRadius: 'sm',
               textAlign: 'center',
               border: '1px solid',
-              borderColor: 'neutral.300'
+              borderColor: 'neutral.outlinedBorder'
             }}>
               <Typography level="title-sm" fontWeight="bold" color="neutral">
                 Previous
@@ -427,11 +427,11 @@ const ComparisonModal = ({
             </Box>
             <Box sx={{ 
               p: 1, 
-              bgcolor: 'primary.100',
+              bgcolor: 'primary.softBg',
               borderRadius: 'sm',
               textAlign: 'center',
               border: '1px solid',
-              borderColor: 'primary.300'
+              borderColor: 'primary.outlinedBorder'
             }}>
               <Typography level="title-sm" fontWeight="bold" color="primary">
                 Current

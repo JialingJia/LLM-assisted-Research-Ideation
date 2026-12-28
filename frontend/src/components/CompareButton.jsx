@@ -15,7 +15,7 @@ const CompareButton = ({
   return (
     <Button
       size="sm"
-      variant="outlined"
+      variant="plain"
       color="neutral"
       onClick={() => onClick && onClick(section)}
       disabled={disabled}
